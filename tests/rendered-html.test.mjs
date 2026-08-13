@@ -14,14 +14,16 @@ async function render() {
   );
 }
 
-test("server-renders the PopMovie Phase 0 foundation", async () => {
+test("server-renders the PopMovie Phase 1 public shell", async () => {
   const response = await render();
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
   const html = await response.text();
-  assert.match(html, /<title>Foundation ready · PopMovie<\/title>/i);
-  assert.match(html, /Every great story needs a strong opening frame/);
-  assert.match(html, /Architecture &amp; foundation/);
-  assert.match(html, /aria-label="Foundation capabilities"/);
+  assert.match(html, /<title>Watch beyond the expected · PopMovie<\/title>/i);
+  assert.match(html, /AFTER/);
+  assert.match(html, /Continue watching/);
+  assert.match(html, /Trending tonight/);
+  assert.match(html, /aria-label="Primary navigation"/);
+  assert.match(html, /og:image/);
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton/i);
 });

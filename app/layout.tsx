@@ -19,6 +19,30 @@ export const metadata: Metadata = {
   },
   description:
     "A premium, rights-first home for independent cinema and licensed stories.",
+  metadataBase: new URL(
+    process.env.APP_URL ??
+      "https://popmovie-cinema.sandymatthews0450.chatgpt.site",
+  ),
+  openGraph: {
+    title: "PopMovie — Watch beyond the expected",
+    description:
+      "Independent stories, beautifully found. Discover a more cinematic way to stream.",
+    type: "website",
+    images: [
+      {
+        url: "/og.png",
+        width: 1536,
+        height: 864,
+        alt: "PopMovie — Watch beyond the expected",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "PopMovie — Watch beyond the expected",
+    description: "Independent stories, beautifully found.",
+    images: ["/og.png"],
+  },
   icons: {
     icon: "/favicon.svg",
     shortcut: "/favicon.svg",

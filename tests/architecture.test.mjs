@@ -6,7 +6,9 @@ test("declares durable data and private media bindings", async () => {
   const config = JSON.parse(
     await readFile(new URL("../.openai/hosting.json", import.meta.url), "utf8"),
   );
-  assert.deepEqual(config, { d1: "DB", r2: "MEDIA" });
+  assert.equal(config.d1, "DB");
+  assert.equal(config.r2, "MEDIA");
+  assert.match(config.project_id, /^appgprj_/);
 });
 
 test("keeps environment examples free of secret values", async () => {
