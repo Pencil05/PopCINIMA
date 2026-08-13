@@ -1,0 +1,254 @@
+import { sql } from "drizzle-orm";
+import {
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
+
+const timestamps = {
+  createdAt: text("created_at")
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at")
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+};
+
+export const users = sqliteTable(
+  "users",
+  {
+    id: text("id").primaryKey(),
+    externalSubject: text("external_subject").notNull(),
+    email: text("email").notNull(),
+    displayName: text("display_name").notNull(),
+    status: text("status", { enum: ["ACTIVE", "SUSPENDED", "DELETED"] })
+      .notNull()
+      .default("ACTIVE"),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("idx_users_external_subject").on(table.externalSubject),
+    uniqueIndex("idx_users_email").on(table.email),
+  ],
+);
+
+export const roles = sqliteTable("roles", {
+  id: text("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  name: text("name").notNull(),
+  description: text("description").notNull().default(""),
+  createdAt: text("created_at")
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+});
+
+export const userRoles = sqliteTable(
+  "user_roles",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    roleId: text("role_id")
+      .notNull()
+      .references(() => roles.id, { onDelete: "cascade" }),
+    grantedBy: text("granted_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    grantedAt: text("granted_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.roleId] }),
+    index("idx_user_roles_role_id").on(table.roleId),
+  ],
+);
+
+export const movies = sqliteTable(
+  "movies",
+  {
+    id: text("id").primaryKey(),
+    slug: text("slug").notNull(),
+    canonicalTitle: text("canonical_title").notNull(),
+    alternativeTitle: text("alternative_title"),
+    shortDescription: text("short_description").notNull().default(""),
+    synopsis: text("synopsis").notNull().default(""),
+    releaseDate: text("release_date"),
+    releaseYear: integer("release_year"),
+    runtimeSeconds: integer("runtime_seconds"),
+    contentRating: text("content_rating"),
+    originalLanguage: text("original_language"),
+    uploaderId: text("uploader_id")
+      .notNull()
+      .references(() => users.id),
+    state: text("state", {
+      enum: [
+        "DRAFT",
+        "UPLOADING",
+        "PROCESSING",
+        "PENDING_REVIEW",
+        "APPROVED",
+        "SCHEDULED",
+        "PUBLISHED",
+        "REJECTED",
+        "BLOCKED",
+        "EXPIRED",
+        "ARCHIVED",
+      ],
+    })
+      .notNull()
+      .default("DRAFT"),
+    visibility: text("visibility", { enum: ["PUBLIC", "UNLISTED", "PRIVATE"] })
+      .notNull()
+      .default("PRIVATE"),
+    featured: integer("featured", { mode: "boolean" }).notNull().default(false),
+    publishedAt: text("published_at"),
+    expiresAt: text("expires_at"),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("idx_movies_slug").on(table.slug),
+    index("idx_movies_publication").on(
+      table.state,
+      table.visibility,
+      table.publishedAt,
+    ),
+    index("idx_movies_uploader_id").on(table.uploaderId),
+  ],
+);
+
+export const rightsRecords = sqliteTable(
+  "rights_records",
+  {
+    id: text("id").primaryKey(),
+    movieId: text("movie_id")
+      .notNull()
+      .references(() => movies.id, { onDelete: "cascade" }),
+    declaredBy: text("declared_by")
+      .notNull()
+      .references(() => users.id),
+    ownerOrLicensor: text("owner_or_licensor").notNull(),
+    licenseType: text("license_type").notNull(),
+    territoryMode: text("territory_mode", {
+      enum: ["WORLDWIDE", "ALLOW", "DENY"],
+    }).notNull(),
+    territoriesJson: text("territories_json").notNull().default("[]"),
+    startsAt: text("starts_at").notNull(),
+    expiresAt: text("expires_at"),
+    evidenceReference: text("evidence_reference").notNull(),
+    declarationAcceptedAt: text("declaration_accepted_at").notNull(),
+    moderationNotes: text("moderation_notes").notNull().default(""),
+    ...timestamps,
+  },
+  (table) => [
+    index("idx_rights_movie_id").on(table.movieId),
+    index("idx_rights_expiration").on(table.expiresAt),
+  ],
+);
+
+export const movieAssets = sqliteTable(
+  "movie_assets",
+  {
+    id: text("id").primaryKey(),
+    movieId: text("movie_id")
+      .notNull()
+      .references(() => movies.id, { onDelete: "cascade" }),
+    kind: text("kind", {
+      enum: [
+        "ORIGINAL_VIDEO",
+        "HLS_MANIFEST",
+        "DASH_MANIFEST",
+        "POSTER",
+        "BACKDROP",
+        "LOGO",
+        "TRAILER",
+        "THUMBNAIL",
+        "SUBTITLE",
+        "AUDIO",
+      ],
+    }).notNull(),
+    storageKey: text("storage_key").notNull(),
+    mimeType: text("mime_type").notNull(),
+    bytes: integer("bytes").notNull(),
+    language: text("language"),
+    status: text("status", {
+      enum: ["PENDING", "READY", "FAILED", "QUARANTINED"],
+    })
+      .notNull()
+      .default("PENDING"),
+    checksum: text("checksum"),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("idx_movie_assets_storage_key").on(table.storageKey),
+    index("idx_movie_assets_movie_kind").on(table.movieId, table.kind),
+  ],
+);
+
+export const transcodeJobs = sqliteTable(
+  "transcode_jobs",
+  {
+    id: text("id").primaryKey(),
+    movieId: text("movie_id")
+      .notNull()
+      .references(() => movies.id, { onDelete: "cascade" }),
+    sourceAssetId: text("source_asset_id")
+      .notNull()
+      .references(() => movieAssets.id),
+    provider: text("provider").notNull(),
+    providerJobId: text("provider_job_id"),
+    state: text("state", {
+      enum: [
+        "QUEUED",
+        "INSPECTING",
+        "TRANSCODING",
+        "PACKAGING",
+        "COMPLETED",
+        "FAILED",
+        "CANCELLED",
+      ],
+    })
+      .notNull()
+      .default("QUEUED"),
+    attempt: integer("attempt").notNull().default(0),
+    idempotencyKey: text("idempotency_key").notNull(),
+    errorCode: text("error_code"),
+    errorMessage: text("error_message"),
+    startedAt: text("started_at"),
+    completedAt: text("completed_at"),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("idx_transcode_jobs_idempotency").on(table.idempotencyKey),
+    index("idx_transcode_jobs_queue").on(table.state, table.createdAt),
+  ],
+);
+
+export const auditLogs = sqliteTable(
+  "audit_logs",
+  {
+    id: text("id").primaryKey(),
+    actorId: text("actor_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    action: text("action").notNull(),
+    targetType: text("target_type").notNull(),
+    targetId: text("target_id").notNull(),
+    outcome: text("outcome", {
+      enum: ["SUCCESS", "DENIED", "FAILURE"],
+    }).notNull(),
+    metadataJson: text("metadata_json").notNull().default("{}"),
+    requestId: text("request_id"),
+    ipHash: text("ip_hash"),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [
+    index("idx_audit_logs_target").on(table.targetType, table.targetId),
+    index("idx_audit_logs_actor_created").on(table.actorId, table.createdAt),
+  ],
+);

@@ -1,0 +1,62 @@
+# PopMovie
+
+PopMovie is a premium, rights-first platform for streaming licensed films and videos. The repository currently contains the verified Phase 0 architecture and foundation.
+
+## Prerequisites
+
+- Node.js 22.13 or newer
+- npm 10 or newer
+- FFmpeg 7+ only when the local media worker is introduced in Phase 4
+
+## Local setup
+
+1. Run `npm ci`.
+2. Copy `.env.example` to `.env.local` and supply development-only values.
+3. Run `npm run db:migrate:local` to initialize the local database.
+4. Run `npm run dev`.
+5. Open the local URL printed by the development server.
+
+The Cloudflare development runtime provides local D1-compatible database and R2-compatible object storage bindings named `DB` and `MEDIA`. Do not commit `.env.local`.
+
+## Quality commands
+
+- `npm run format` — apply repository formatting
+- `npm run format:check` — verify formatting
+- `npm run lint` — run code and accessibility lint rules
+- `npm run typecheck` — verify strict TypeScript
+- `npm test` — build and execute the current test suite
+- `npm run build` — create the production Worker bundle
+- `npm run db:generate` — create a migration after schema changes
+- `npm run db:check` — validate generated migrations
+- `npm run db:migrate:local` — initialize or update the local D1 database
+
+## Architecture
+
+- App: React 19 and TypeScript, server-rendered through vinext/Vite
+- Runtime: Cloudflare Worker-compatible ESM
+- Data: Drizzle ORM over SQLite locally and D1 in hosted environments
+- Media: private R2-compatible object storage behind `MediaStorage`
+- Authentication: external identity provider adapter, server-side sessions, and application-owned RBAC (implemented in Phase 2)
+- Processing: asynchronous, idempotent jobs behind `MediaProcessor`; local FFmpeg and managed providers are Phase 4 adapters
+- Search: database-backed first implementation behind `SearchProvider`, replaceable without changing product code
+
+Detailed decisions, boundaries, model notes, and operational expectations are in [docs/architecture/PHASE-0-ARCHITECTURE.md](docs/architecture/PHASE-0-ARCHITECTURE.md).
+
+## Project structure
+
+- `app/` — routes, layouts, and route-local UI
+- `domain/` — framework-independent policy and business rules
+- `lib/ports/` — replaceable infrastructure interfaces
+- `db/` — schema and database access
+- `worker/` — edge runtime entry point
+- `drizzle/` — reviewed SQL migrations
+- `tests/` — automated verification
+- `docs/` — architecture, operations, and phase reviews
+
+## Deployment
+
+The build emits a Cloudflare Worker-compatible bundle plus Sites metadata. Hosted environments must provision the logical `DB` and `MEDIA` bindings and inject secrets at runtime. Original media remains private; public playback will use short-lived signed delivery paths and a CDN in later phases.
+
+## Current scope
+
+Phase 0 establishes executable foundations and a minimal status surface. Accounts, catalog management, upload, playback, search, advertising, and moderation are intentionally scheduled for their named phases rather than represented by placeholder production behavior.
