@@ -2,6 +2,8 @@
 
 PopMovie is a premium, rights-first platform for streaming licensed films and videos. Phase 3 adds the normalized content catalog, public movie/person/studio pages, database-backed categories, rights-aware publication rules, and a protected catalog CMS.
 
+Phase 4 adds licensed submission drafts, recoverable direct multipart uploads to private R2 storage, upload-part receipts, asynchronous idempotent processing jobs, bounded retry, subtitle/audio upload intents, and a nine-step uploader studio. Processing completion advances content only to `PENDING_REVIEW`.
+
 Accounts with `catalog:manage` can use `/admin` to manage movies, people, studios, genres, tags, categories, and collections. Categories are stored in D1 and require no source-code change. Public movie queries independently enforce lifecycle, visibility, publication dates, expiry, and rights windows.
 
 ## Prerequisites

@@ -395,6 +395,62 @@ export const movieAssets = sqliteTable(
   ],
 );
 
+export const uploadSessions = sqliteTable(
+  "upload_sessions",
+  {
+    id: text("id").primaryKey(),
+    movieId: text("movie_id")
+      .notNull()
+      .references(() => movies.id, { onDelete: "cascade" }),
+    uploaderId: text("uploader_id")
+      .notNull()
+      .references(() => users.id),
+    assetId: text("asset_id")
+      .notNull()
+      .references(() => movieAssets.id, { onDelete: "cascade" }),
+    providerUploadId: text("provider_upload_id").notNull(),
+    objectKey: text("object_key").notNull(),
+    filename: text("filename").notNull(),
+    declaredMimeType: text("declared_mime_type").notNull(),
+    declaredBytes: integer("declared_bytes").notNull(),
+    partSizeBytes: integer("part_size_bytes").notNull(),
+    totalParts: integer("total_parts").notNull(),
+    status: text("status", {
+      enum: ["CREATED", "UPLOADING", "PAUSED", "COMPLETED", "ABORTED", "EXPIRED"],
+    })
+      .notNull()
+      .default("CREATED"),
+    expiresAt: text("expires_at").notNull(),
+    completedAt: text("completed_at"),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("idx_upload_sessions_provider_id").on(table.providerUploadId),
+    index("idx_upload_sessions_owner_status").on(table.uploaderId, table.status),
+    index("idx_upload_sessions_movie_id").on(table.movieId),
+  ],
+);
+
+export const uploadParts = sqliteTable(
+  "upload_parts",
+  {
+    uploadSessionId: text("upload_session_id")
+      .notNull()
+      .references(() => uploadSessions.id, { onDelete: "cascade" }),
+    partNumber: integer("part_number").notNull(),
+    etag: text("etag").notNull(),
+    bytes: integer("bytes").notNull(),
+    checksum: text("checksum"),
+    completedAt: text("completed_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [
+    primaryKey({ columns: [table.uploadSessionId, table.partNumber] }),
+    index("idx_upload_parts_session").on(table.uploadSessionId),
+  ],
+);
+
 export const transcodeJobs = sqliteTable(
   "transcode_jobs",
   {

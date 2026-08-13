@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { authorize, hasPermission } from "../domain/access-control.ts";
 import { canTransitionPublication, isPubliclyPlayable, isPubliclyVisible, validatePublication } from "../domain/publication.ts";
+import { calculateMultipartPlan, canRetryProcessing, canTransitionProcessing, renditionLadder, safeMediaObjectKey, validateUploadIntent } from "../domain/media-ingestion.ts";
 
 test("RBAC grants only explicit role permissions", () => {
   assert.equal(hasPermission(["UPLOADER"], "upload:create"), true);
@@ -73,4 +74,20 @@ test("catalog lifecycle rejects unsafe transitions and incomplete rights", () =>
   assert.equal(canTransitionPublication("APPROVED", "PUBLISHED"), true);
   assert.deepEqual(validatePublication({ state: "PUBLISHED", visibility: "PUBLIC" }), ["RIGHTS_START_REQUIRED", "RIGHTS_EVIDENCE_REQUIRED"]);
   assert.deepEqual(validatePublication({ state: "SCHEDULED", visibility: "PUBLIC", rightsStart: new Date("2026-01-01"), evidenceReference: "LICENSE-1" }), ["PUBLISH_DATE_REQUIRED"]);
+});
+
+test("media ingestion validates type, size, multipart plan, and safe object keys", () => {
+  assert.deepEqual(validateUploadIntent({ intent: "ORIGINAL_VIDEO", filename: "film.mp4", contentType: "video/mp4", bytes: 33 * 1024 * 1024 }), []);
+  assert.deepEqual(validateUploadIntent({ intent: "ORIGINAL_VIDEO", filename: "../film.exe", contentType: "application/x-msdownload", bytes: 10 }), ["INVALID_FILENAME", "UNSUPPORTED_VIDEO_TYPE"]);
+  assert.deepEqual(calculateMultipartPlan(33 * 1024 * 1024), { partSizeBytes: 16 * 1024 * 1024, totalParts: 3 });
+  assert.equal(safeMediaObjectKey({ userId: "u1", movieId: "m1", assetId: "a1", extension: "MP4.exe" }), "private/originals/u1/m1/a1.mp4exe");
+});
+
+test("processing retries are bounded and rendition ladders never upscale", () => {
+  assert.equal(canRetryProcessing({ state: "FAILED", attempt: 4 }), true);
+  assert.equal(canRetryProcessing({ state: "FAILED", attempt: 5 }), false);
+  assert.equal(canTransitionProcessing("INSPECTING", "TRANSCODING"), true);
+  assert.equal(canTransitionProcessing("COMPLETED", "QUEUED"), false);
+  assert.deepEqual(renditionLadder({ width: 1280, height: 720 }).map((item) => item.height), [720, 480, 360]);
+  assert.deepEqual(renditionLadder({ width: 720, height: 1280 })[0], { height: 1080, videoKbps: 5000, orientation: "PORTRAIT" });
 });
