@@ -35,6 +35,24 @@ export const users = sqliteTable(
   ],
 );
 
+export const profiles = sqliteTable(
+  "profiles",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    handle: text("handle"),
+    bio: text("bio").notNull().default(""),
+    avatarAssetKey: text("avatar_asset_key"),
+    locale: text("locale").notNull().default("en"),
+    discoverable: integer("discoverable", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    ...timestamps,
+  },
+  (table) => [uniqueIndex("idx_profiles_handle").on(table.handle)],
+);
+
 export const roles = sqliteTable("roles", {
   id: text("id").primaryKey(),
   key: text("key").notNull().unique(),
@@ -44,6 +62,31 @@ export const roles = sqliteTable("roles", {
     .notNull()
     .default(sql`CURRENT_TIMESTAMP`),
 });
+
+export const permissions = sqliteTable("permissions", {
+  id: text("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  description: text("description").notNull(),
+  createdAt: text("created_at")
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+});
+
+export const rolePermissions = sqliteTable(
+  "role_permissions",
+  {
+    roleId: text("role_id")
+      .notNull()
+      .references(() => roles.id, { onDelete: "cascade" }),
+    permissionId: text("permission_id")
+      .notNull()
+      .references(() => permissions.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.roleId, table.permissionId] }),
+    index("idx_role_permissions_permission_id").on(table.permissionId),
+  ],
+);
 
 export const userRoles = sqliteTable(
   "user_roles",

@@ -67,9 +67,53 @@ const rolePermissions: Record<Role, ReadonlySet<Permission>> = {
   SUPER_ADMIN: new Set(permissions),
 };
 
+export type AuthorizationDecision =
+  | { allowed: true; permission: Permission }
+  | {
+      allowed: false;
+      permission: Permission;
+      reason: "UNAUTHENTICATED" | "SUSPENDED" | "FORBIDDEN";
+    };
+
 export function hasPermission(
   userRoles: readonly Role[],
   permission: Permission,
 ): boolean {
   return userRoles.some((role) => rolePermissions[role].has(permission));
+}
+
+export function authorize(input: {
+  authenticated: boolean;
+  status: "ACTIVE" | "SUSPENDED" | "DELETED";
+  roles: readonly Role[];
+  permission: Permission;
+}): AuthorizationDecision {
+  if (!input.authenticated) {
+    return {
+      allowed: false,
+      permission: input.permission,
+      reason: "UNAUTHENTICATED",
+    };
+  }
+  if (input.status !== "ACTIVE") {
+    return {
+      allowed: false,
+      permission: input.permission,
+      reason: "SUSPENDED",
+    };
+  }
+  if (!hasPermission(input.roles, input.permission)) {
+    return {
+      allowed: false,
+      permission: input.permission,
+      reason: "FORBIDDEN",
+    };
+  }
+  return { allowed: true, permission: input.permission };
+}
+
+export function getPermissions(userRoles: readonly Role[]): Permission[] {
+  return permissions.filter((permission) =>
+    hasPermission(userRoles, permission),
+  );
 }

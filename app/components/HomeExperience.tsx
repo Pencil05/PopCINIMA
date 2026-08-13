@@ -153,14 +153,14 @@ export function HomeExperience({ movies, rails }: HomeExperienceProps) {
             <span>Search</span>
             <kbd>⌘ K</kbd>
           </button>
-          <button
+          <a
             className="profile-button"
-            type="button"
-            aria-label="Open profile menu"
+            href="/signin-with-chatgpt?return_to=%2Faccount"
+            aria-label="Open account"
           >
             <span>AR</span>
             <ChevronDown size={13} />
-          </button>
+          </a>
           <button
             className="mobile-menu-button"
             type="button"

@@ -59,4 +59,8 @@ The build emits a Cloudflare Worker-compatible bundle plus Sites metadata. Hoste
 
 ## Current scope
 
-Phase 0 establishes executable foundations and a minimal status surface. Accounts, catalog management, upload, playback, search, advertising, and moderation are intentionally scheduled for their named phases rather than represented by placeholder production behavior.
+Phases 0–2 establish the production foundation, public design system, platform identity integration, profiles, server-side RBAC, protected workspaces, and audit boundaries. Catalog management, upload, playback, advanced discovery, advertising, and moderation operations remain assigned to their named phases rather than represented by unsafe placeholder behavior.
+
+## Phase 2 access bootstrap
+
+Hosted sign-in is dispatched by the Sites platform. Set comma-separated email allowlists for initial operational access using `BOOTSTRAP_UPLOADER_EMAILS`, `BOOTSTRAP_MODERATOR_EMAILS`, and `BOOTSTRAP_ADMIN_EMAILS`. Every signed-in user receives `USER`; additional roles are granted only on exact normalized email matches and are stored in the database. UI visibility never replaces server permission checks.
