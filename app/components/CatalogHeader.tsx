@@ -11,7 +11,18 @@ export function CatalogHeader() {
       </Link>
       <nav aria-label="Catalog navigation">
         <Link href="/movies">Movies</Link>
-        <Link href="/#collections">Collections</Link>
+        <div className="catalog-explore">
+          <button type="button">Explore</button>
+          <div className="catalog-mega">
+            <span>Discover by mood</span>
+            <Link href="/categories/after-dark">After Dark</Link>
+            <Link href="/categories/edge-of-the-world">Edge of the World</Link>
+            <Link href="/movies?genre=Drama">Drama</Link>
+            <Link href="/movies?language=Thai">Thai language</Link>
+          </div>
+        </div>
+        <Link href="/search">Search</Link>
+        <Link href="/library">My library</Link>
         <Link href="/account">Account</Link>
       </nav>
     </header>

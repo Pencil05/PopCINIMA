@@ -39,8 +39,8 @@ export default async function AccountPage() {
           <p className="card-kicker">Privacy &amp; control</p>
           <h2>Your profile starts private</h2>
           <p>
-            Public discoverability is disabled by default. Viewing history and
-            saved titles arrive with explicit privacy controls in Phase 6.
+            Public discoverability is disabled by default. Your viewing history
+            can be paused and cleared at any time from My library.
           </p>
         </article>
       </div>

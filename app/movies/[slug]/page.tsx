@@ -5,6 +5,7 @@ import { CatalogGrid } from "@/app/components/CatalogGrid";
 import { CatalogHeader } from "@/app/components/CatalogHeader";
 import { catalogRepository } from "@/lib/catalog/repository";
 import { findDatabasePublishedMovie } from "@/lib/catalog/database";
+import { WatchlistButton } from "@/app/components/WatchlistButton";
 
 export const dynamic = "force-dynamic";
 
@@ -68,6 +69,7 @@ export default async function MovieDetailPage({
             >
               Play movie
             </Link>
+            <WatchlistButton movieSlug={movie.slug} />
             <button className="button button-secondary" type="button">
               Watch trailer
             </button>

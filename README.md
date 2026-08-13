@@ -6,6 +6,8 @@ Phase 4 adds licensed submission drafts, recoverable direct multipart uploads to
 
 Phase 5 adds a custom HLS player with adaptive Auto/manual quality, subtitle and audio selection, fullscreen, Picture-in-Picture, touch and keyboard controls, timeline previews, skip markers, resilient recovery, signed private media delivery, progress resume, and startup/buffering telemetry. A short original synthetic MP4 exercises the player for fictional seed entries; database-backed published movies use private derived HLS assets.
 
+Phase 6 adds unified catalog discovery across titles, alternate titles, people, studios, tags, genres, and languages; responsive filters and autocomplete; dynamic category pages; durable watchlists and private history controls; Continue Watching; and deterministic recommendations based on explainable catalog signals.
+
 Accounts with `catalog:manage` can use `/admin` to manage movies, people, studios, genres, tags, categories, and collections. Categories are stored in D1 and require no source-code change. Public movie queries independently enforce lifecycle, visibility, publication dates, expiry, and rights windows.
 
 ## Prerequisites

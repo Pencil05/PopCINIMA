@@ -1,6 +1,8 @@
 import { authorizeRequest } from "@/lib/auth/authorize";
 import { normalizeProgress } from "@/domain/playback";
 import { findPlayableMovie, saveProgress } from "@/lib/playback/repository";
+import { findUnifiedMovie } from "@/lib/discovery/catalog";
+import { saveHistory } from "@/lib/discovery/repository";
 
 export const dynamic = "force-dynamic";
 
@@ -10,17 +12,20 @@ export async function PUT(request: Request) {
   const body = (await request.json()) as Record<string, unknown>;
   const slug = String(body.slug ?? "");
   const playable = await findPlayableMovie(slug);
-  if (!playable)
+  const unified = playable ? null : await findUnifiedMovie(slug);
+  if (!playable && !unified)
     return Response.json({ error: "NOT_PLAYABLE" }, { status: 404 });
   const progress = normalizeProgress({
     positionSeconds: Number(body.positionSeconds),
     durationSeconds: Number(body.durationSeconds),
   });
-  await saveProgress({
-    userId: auth.user.id,
-    movieId: playable.movie.id,
-    ...progress,
-  });
+  if (playable)
+    await saveProgress({
+      userId: auth.user.id,
+      movieId: playable.movie.id,
+      ...progress,
+    });
+  await saveHistory({ userId: auth.user.id, movieSlug: slug, ...progress });
   return Response.json({ progress });
 }
 

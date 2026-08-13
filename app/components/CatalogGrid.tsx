@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { CatalogMovie } from "@/lib/catalog/types";
+import { WatchlistButton } from "./WatchlistButton";
 
 export function CatalogGrid({ movies }: { movies: CatalogMovie[] }) {
   return (
@@ -18,6 +19,7 @@ export function CatalogGrid({ movies }: { movies: CatalogMovie[] }) {
               </span>
             </span>
           </Link>
+          <WatchlistButton movieSlug={movie.slug} compact />
         </article>
       ))}
     </div>

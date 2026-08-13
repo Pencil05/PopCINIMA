@@ -573,6 +573,74 @@ export const watchProgress = sqliteTable(
   ],
 );
 
+export const watchlistItems = sqliteTable(
+  "watchlist_items",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    movieSlug: text("movie_slug").notNull(),
+    addedAt: text("added_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.movieSlug] }),
+    index("idx_watchlist_user_added").on(table.userId, table.addedAt),
+  ],
+);
+
+export const watchHistory = sqliteTable(
+  "watch_history",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    movieSlug: text("movie_slug").notNull(),
+    positionSeconds: integer("position_seconds").notNull().default(0),
+    durationSeconds: integer("duration_seconds").notNull().default(0),
+    completed: integer("completed", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    lastPlayedAt: text("last_played_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.movieSlug] }),
+    index("idx_watch_history_user_recent").on(table.userId, table.lastPlayedAt),
+  ],
+);
+
+export const searchHistory = sqliteTable(
+  "search_history",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    query: text("query").notNull(),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [
+    index("idx_search_history_user_created").on(table.userId, table.createdAt),
+  ],
+);
+
+export const viewerPreferences = sqliteTable("viewer_preferences", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  historyEnabled: integer("history_enabled", { mode: "boolean" })
+    .notNull()
+    .default(true),
+  updatedAt: text("updated_at")
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+});
+
 export const playbackSessions = sqliteTable(
   "playback_sessions",
   {

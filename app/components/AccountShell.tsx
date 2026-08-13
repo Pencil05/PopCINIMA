@@ -47,6 +47,9 @@ export function AccountShell({
             <a href="/account">
               <Sparkles size={17} /> Overview
             </a>
+            <a href="/library">
+              <Bookmark size={17} /> My library
+            </a>
             {user.permissions.includes("upload:create") ? (
               <a href="/studio">
                 <Bookmark size={17} /> Uploader studio

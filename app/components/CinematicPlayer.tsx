@@ -73,7 +73,7 @@ export function CinematicPlayer({ slug }: { slug: string }) {
   const persist = useCallback(
     (force = false) => {
       const video = videoRef.current;
-      if (!video || !data || data.demonstration) return;
+      if (!video || !data) return;
       const now = Date.now();
       if (
         !force &&

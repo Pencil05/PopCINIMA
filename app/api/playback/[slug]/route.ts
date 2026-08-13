@@ -6,6 +6,7 @@ import {
   getProgress,
 } from "@/lib/playback/repository";
 import { catalogRepository } from "@/lib/catalog/repository";
+import { getViewerLibrary } from "@/lib/discovery/repository";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,8 @@ export async function GET(
   if (!record) {
     const demo = catalogRepository.findPublishedMovie(slug);
     if (!demo) return Response.json({ error: "NOT_PLAYABLE" }, { status: 404 });
+    const library = await getViewerLibrary(auth.user.id);
+    const history = library.history.find((item) => item.movieSlug === slug);
     return Response.json(
       {
         movie: {
@@ -36,10 +39,13 @@ export async function GET(
           { kind: "INTRO", startSeconds: 0, endSeconds: 4 },
           { kind: "CREDITS", startSeconds: 20, endSeconds: 24 },
         ],
-        progress: { positionSeconds: 0, completed: false },
+        progress: {
+          positionSeconds: history?.positionSeconds ?? 0,
+          completed: history?.completed ?? false,
+        },
         sessionId: "demo",
         expiresAt: new Date(Date.now() + 900000).toISOString(),
-        demonstration: true,
+        demonstration: false,
       },
       { headers: { "cache-control": "no-store" } },
     );
