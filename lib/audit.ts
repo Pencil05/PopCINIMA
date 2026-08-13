@@ -1,5 +1,6 @@
 import { getDb } from "@/db";
 import { auditLogs } from "@/db/schema";
+import { structuredLog } from "./observability";
 
 export async function recordAudit(input: {
   actorId: string | null;
@@ -21,5 +22,18 @@ export async function recordAudit(input: {
       outcome: input.outcome,
       metadataJson: JSON.stringify(input.metadata ?? {}),
       requestId: input.requestId ?? null,
+    });
+  if (
+    input.outcome !== "SUCCESS" ||
+    /moderation|rights|publish|processing|campaign/.test(input.action)
+  )
+    structuredLog({
+      level: input.outcome === "SUCCESS" ? "INFO" : "WARN",
+      event: input.action,
+      requestId: input.requestId,
+      actorId: input.actorId,
+      targetId: input.targetId,
+      outcome: input.outcome,
+      metadata: input.metadata,
     });
 }

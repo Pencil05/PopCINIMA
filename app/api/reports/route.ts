@@ -6,6 +6,13 @@ import {
   type ReportCategory,
 } from "@/domain/moderation";
 import { createContentReport } from "@/lib/moderation/repository";
+import { rateLimitPolicies } from "@/domain/production-readiness";
+import {
+  enforceRateLimit,
+  rateLimitResponse,
+  readJsonBody,
+  RequestBodyError,
+} from "@/lib/security/request";
 
 export const dynamic = "force-dynamic";
 
@@ -18,11 +25,18 @@ export async function POST(request: Request) {
     );
   if (user.status !== "ACTIVE")
     return Response.json({ error: "ACCOUNT_UNAVAILABLE" }, { status: 403 });
+  const rate = await enforceRateLimit({
+    policy: rateLimitPolicies.report,
+    subject: user.id,
+  });
+  if (!rate.allowed) return rateLimitResponse(rate);
   let body: Record<string, unknown>;
   try {
-    body = (await request.json()) as Record<string, unknown>;
-  } catch {
-    return Response.json({ error: "INVALID_JSON" }, { status: 400 });
+    body = await readJsonBody(request, 4 * 1024);
+  } catch (error) {
+    if (error instanceof RequestBodyError)
+      return Response.json({ error: error.code }, { status: error.status });
+    throw error;
   }
   const errors = validateContentReport(body);
   if (errors.length)

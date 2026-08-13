@@ -21,3 +21,18 @@ test("keeps environment examples free of secret values", async () => {
     assert.match(line, /^[A-Z][A-Z0-9_]*=$/);
   }
 });
+
+test("production worker applies baseline response security headers", async () => {
+  const worker = await readFile(
+    new URL("../worker/index.ts", import.meta.url),
+    "utf8",
+  );
+  for (const header of [
+    "x-content-type-options",
+    "content-security-policy",
+    "x-frame-options",
+    "permissions-policy",
+    "referrer-policy",
+  ])
+    assert.match(worker, new RegExp(header));
+});

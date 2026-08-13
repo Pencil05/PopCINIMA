@@ -956,6 +956,25 @@ export const rightsReviews = sqliteTable(
   ],
 );
 
+export const rateLimitBuckets = sqliteTable(
+  "rate_limit_buckets",
+  {
+    key: text("key").primaryKey(),
+    scope: text("scope").notNull(),
+    subjectHash: text("subject_hash").notNull(),
+    windowStartedAt: text("window_started_at").notNull(),
+    expiresAt: text("expires_at").notNull(),
+    count: integer("count").notNull().default(1),
+    updatedAt: text("updated_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [
+    index("idx_rate_limit_expiry").on(table.expiresAt),
+    index("idx_rate_limit_subject_scope").on(table.subjectHash, table.scope),
+  ],
+);
+
 export const auditLogs = sqliteTable(
   "audit_logs",
   {

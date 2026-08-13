@@ -10,6 +10,12 @@ Phase 6 adds unified catalog discovery across titles, alternate titles, people, 
 
 Phase 7 adds first-party sponsor operations: sponsors, scheduled campaigns, creatives, placements, priority and frequency policy, clearly labelled companion inventory, privacy-conscious deduplicated events, CTR/playback reporting, and an audit-backed AD Manager workspace.
 
+Phase 8 adds attributable reports, moderation cases and history, rights review,
+immediate publication suspension, and fail-closed territory/expiry enforcement.
+Phase 9 adds durable abuse limits, upload quotas, bounded request bodies,
+security response headers, structured operational events, query-plan checks,
+E2E smoke coverage, and production/security runbooks.
+
 Accounts with `catalog:manage` can use `/admin` to manage movies, people, studios, genres, tags, categories, and collections. Categories are stored in D1 and require no source-code change. Public movie queries independently enforce lifecycle, visibility, publication dates, expiry, and rights windows.
 
 ## Prerequisites

@@ -3,6 +3,13 @@ import {
   getDeliverablePlacement,
   recordAdEvent,
 } from "@/lib/advertising/repository";
+import { rateLimitPolicies } from "@/domain/production-readiness";
+import {
+  enforceRateLimit,
+  rateLimitResponse,
+  readJsonBody,
+  RequestBodyError,
+} from "@/lib/security/request";
 const eventTypes = new Set([
   "IMPRESSION",
   "CLICK",
@@ -13,7 +20,19 @@ export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user)
     return Response.json({ error: "UNAUTHENTICATED" }, { status: 401 });
-  const body = (await request.json()) as Record<string, unknown>;
+  const rate = await enforceRateLimit({
+    policy: rateLimitPolicies.adEvent,
+    subject: user.id,
+  });
+  if (!rate.allowed) return rateLimitResponse(rate);
+  let body: Record<string, unknown>;
+  try {
+    body = await readJsonBody(request, 4 * 1024);
+  } catch (error) {
+    if (error instanceof RequestBodyError)
+      return Response.json({ error: error.code }, { status: error.status });
+    throw error;
+  }
   const type = String(body.type);
   const key = String(body.key);
   if (!eventTypes.has(type))

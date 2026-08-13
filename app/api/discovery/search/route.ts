@@ -2,9 +2,20 @@ import { normalizeSearchQuery, searchMovies } from "@/domain/discovery";
 import { listUnifiedMovies } from "@/lib/discovery/catalog";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { rememberSearch } from "@/lib/discovery/repository";
+import { rateLimitPolicies } from "@/domain/production-readiness";
+import {
+  enforceRateLimit,
+  rateLimitResponse,
+  requestSubject,
+} from "@/lib/security/request";
 
 export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
+  const rate = await enforceRateLimit({
+    policy: rateLimitPolicies.search,
+    subject: requestSubject(request),
+  });
+  if (!rate.allowed) return rateLimitResponse(rate);
   const url = new URL(request.url);
   const query = normalizeSearchQuery(url.searchParams.get("q") ?? "");
   const movies = searchMovies(await listUnifiedMovies(), {

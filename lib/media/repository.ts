@@ -104,6 +104,25 @@ export async function createUpload(input: {
   return { id: sessionId };
 }
 
+export async function getUploaderQuotaUsage(userId: string) {
+  const [row] = await getDb()
+    .select({
+      activeSessions: sql<number>`count(*)`,
+      activeBytes: sql<number>`coalesce(sum(${uploadSessions.declaredBytes}), 0)`,
+    })
+    .from(uploadSessions)
+    .where(
+      and(
+        eq(uploadSessions.uploaderId, userId),
+        sql`${uploadSessions.status} IN ('CREATED', 'UPLOADING', 'PAUSED')`,
+      ),
+    );
+  return {
+    activeSessions: Number(row?.activeSessions ?? 0),
+    activeBytes: Number(row?.activeBytes ?? 0),
+  };
+}
+
 export async function getOwnedUpload(id: string, userId: string) {
   const [row] = await getDb()
     .select()

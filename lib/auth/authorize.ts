@@ -2,6 +2,7 @@ import { authorize, type Permission } from "@/domain/access-control";
 import { recordAudit } from "../audit";
 import { getCurrentUser } from "./current-user";
 import type { CurrentUser } from "./types";
+import { structuredLog } from "../observability";
 
 export type RequestAuthorization =
   | { allowed: true; user: CurrentUser }
@@ -39,6 +40,15 @@ export async function authorizeRequest(
       requestId: audit.requestId,
     });
   }
+  structuredLog({
+    level: "WARN",
+    event: "authorization.denied",
+    requestId: audit?.requestId,
+    actorId: user?.id,
+    targetId: audit?.targetId,
+    outcome: decision.allowed ? "AUTHORIZATION_ERROR" : decision.reason,
+    metadata: { permission },
+  });
   const status = decision.allowed
     ? 500
     : decision.reason === "UNAUTHENTICATED"

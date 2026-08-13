@@ -16,6 +16,11 @@ import {
   validateContentReport,
 } from "../domain/moderation.ts";
 import {
+  rateLimitWindow,
+  requestBodyWithinLimit,
+  uploadQuotaAvailable,
+} from "../domain/production-readiness.ts";
+import {
   calculateMultipartPlan,
   canRetryProcessing,
   canTransitionProcessing,
@@ -187,6 +192,34 @@ test("moderation validates reports and safety-critical actions", () => {
   assert.equal(restorePublicationState("DRAFT"), "PENDING_REVIEW");
   assert.equal(requiresExplicitConfirmation("SUSPEND"), true);
   assert.equal(requiresExplicitConfirmation("RESOLVE"), false);
+});
+
+test("production safety limits are deterministic and fail closed", () => {
+  assert.deepEqual(rateLimitWindow(new Date("2026-08-13T12:00:30Z"), 60), {
+    startedAt: "2026-08-13T12:00:00.000Z",
+    expiresAt: "2026-08-13T12:01:00.000Z",
+    retryAfterSeconds: 30,
+  });
+  assert.equal(requestBodyWithinLimit("100", 100, 100), true);
+  assert.equal(requestBodyWithinLimit("101", 0, 100), false);
+  assert.equal(requestBodyWithinLimit(null, 101, 100), false);
+  assert.equal(
+    uploadQuotaAvailable({
+      activeSessions: 9,
+      activeBytes: 90,
+      requestedBytes: 10,
+      maxBytes: 100,
+    }),
+    true,
+  );
+  assert.equal(
+    uploadQuotaAvailable({
+      activeSessions: 10,
+      activeBytes: 0,
+      requestedBytes: 1,
+    }),
+    false,
+  );
 });
 
 test("media ingestion validates type, size, multipart plan, and safe object keys", () => {

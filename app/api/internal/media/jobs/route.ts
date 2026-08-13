@@ -4,6 +4,14 @@ import {
   getJob,
   recordDerivedAssets,
 } from "@/lib/media/repository";
+import { rateLimitPolicies } from "@/domain/production-readiness";
+import {
+  enforceRateLimit,
+  rateLimitResponse,
+  readJsonBody,
+  RequestBodyError,
+} from "@/lib/security/request";
+import { structuredLog } from "@/lib/observability";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +25,19 @@ function authorized(request: Request) {
 export async function POST(request: Request) {
   if (!authorized(request))
     return Response.json({ error: "UNAUTHORIZED" }, { status: 401 });
-  const body = (await request.json()) as Record<string, unknown>;
+  const rate = await enforceRateLimit({
+    policy: rateLimitPolicies.worker,
+    subject: "processing-worker",
+  });
+  if (!rate.allowed) return rateLimitResponse(rate);
+  let body: Record<string, unknown>;
+  try {
+    body = await readJsonBody(request, 128 * 1024);
+  } catch (error) {
+    if (error instanceof RequestBodyError)
+      return Response.json({ error: error.code }, { status: error.status });
+    throw error;
+  }
   const id = String(body.id ?? "");
   const nextState = String(body.state ?? "");
   const job = await getJob(id);
@@ -83,6 +103,14 @@ export async function POST(request: Request) {
     errorCode: typeof body.errorCode === "string" ? body.errorCode : undefined,
     errorMessage:
       typeof body.errorMessage === "string" ? body.errorMessage : undefined,
+  });
+  structuredLog({
+    level: nextState === "FAILED" ? "ERROR" : "INFO",
+    event: "media.processing.transition",
+    requestId: request.headers.get("x-request-id"),
+    targetId: id,
+    outcome: nextState,
+    errorCode: typeof body.errorCode === "string" ? body.errorCode : undefined,
   });
   return Response.json({ updated: true, state: nextState });
 }

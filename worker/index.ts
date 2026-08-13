@@ -46,36 +46,72 @@ const worker = {
     const url = new URL(request.url);
 
     if (url.pathname === "/media-upload/parts" && request.method === "PUT") {
-      return handleDirectPartUpload(request, env);
+      return withSecurityHeaders(
+        await handleDirectPartUpload(request, env),
+        request,
+      );
     }
     if (
       url.pathname.startsWith("/media-playback/") &&
       request.method === "GET"
     ) {
-      return handlePrivatePlayback(request, env);
+      return withSecurityHeaders(
+        await handlePrivatePlayback(request, env),
+        request,
+      );
     }
 
     if (url.pathname === "/_vinext/image") {
       const allowedWidths = [...DEFAULT_DEVICE_SIZES, ...DEFAULT_IMAGE_SIZES];
-      return handleImageOptimization(
-        request,
-        {
-          fetchAsset: (path) =>
-            env.ASSETS.fetch(new Request(new URL(path, request.url))),
-          transformImage: async (body, { width, format, quality }) => {
-            const result = await env.IMAGES.input(body)
-              .transform(width > 0 ? { width } : {})
-              .output({ format, quality });
-            return result.response();
+      return withSecurityHeaders(
+        await handleImageOptimization(
+          request,
+          {
+            fetchAsset: (path) =>
+              env.ASSETS.fetch(new Request(new URL(path, request.url))),
+            transformImage: async (body, { width, format, quality }) => {
+              const result = await env.IMAGES.input(body)
+                .transform(width > 0 ? { width } : {})
+                .output({ format, quality });
+              return result.response();
+            },
           },
-        },
-        allowedWidths,
+          allowedWidths,
+        ),
+        request,
       );
     }
 
-    return handler.fetch(request, env, ctx);
+    const response = await handler.fetch(request, env, ctx);
+    return withSecurityHeaders(response, request);
   },
 };
+
+function withSecurityHeaders(response: Response, request: Request) {
+  const headers = new Headers(response.headers);
+  headers.set("x-content-type-options", "nosniff");
+  headers.set("referrer-policy", "strict-origin-when-cross-origin");
+  headers.set(
+    "permissions-policy",
+    "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+  );
+  headers.set("x-frame-options", "DENY");
+  headers.set("cross-origin-opener-policy", "same-origin");
+  headers.set("cross-origin-resource-policy", "same-origin");
+  headers.set(
+    "content-security-policy",
+    "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
+  );
+  headers.set(
+    "x-request-id",
+    request.headers.get("x-request-id") ?? crypto.randomUUID(),
+  );
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
 
 async function handleDirectPartUpload(request: Request, env: Env) {
   const url = new URL(request.url);
