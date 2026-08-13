@@ -8,6 +8,8 @@ Phase 5 adds a custom HLS player with adaptive Auto/manual quality, subtitle and
 
 Phase 6 adds unified catalog discovery across titles, alternate titles, people, studios, tags, genres, and languages; responsive filters and autocomplete; dynamic category pages; durable watchlists and private history controls; Continue Watching; and deterministic recommendations based on explainable catalog signals.
 
+Phase 7 adds first-party sponsor operations: sponsors, scheduled campaigns, creatives, placements, priority and frequency policy, clearly labelled companion inventory, privacy-conscious deduplicated events, CTR/playback reporting, and an audit-backed AD Manager workspace.
+
 Accounts with `catalog:manage` can use `/admin` to manage movies, people, studios, genres, tags, categories, and collections. Categories are stored in D1 and require no source-code change. Public movie queries independently enforce lifecycle, visibility, publication dates, expiry, and rights windows.
 
 ## Prerequisites

@@ -1940,6 +1940,205 @@ img {
   place-items: center;
   color: var(--color-muted);
 }
+.sponsor-placement {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(9rem, 17rem) 1fr auto;
+  align-items: center;
+  gap: 1.5rem;
+  overflow: hidden;
+  padding: 1rem;
+  border: 1px solid rgb(255 203 159 / 0.24);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(
+    120deg,
+    rgb(255 77 38 / 0.08),
+    var(--color-surface)
+  );
+}
+.sponsor-placement img {
+  width: 100%;
+  height: 9rem;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+}
+.sponsor-placement div {
+  display: grid;
+  gap: 0.4rem;
+}
+.sponsor-placement small {
+  color: var(--color-accent-soft);
+  font-size: 0.58rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.sponsor-placement strong {
+  font-size: clamp(1.15rem, 2.5vw, 2rem);
+  letter-spacing: -0.035em;
+}
+.sponsor-placement p {
+  max-width: 40rem;
+  margin: 0;
+  color: var(--color-muted);
+  line-height: 1.6;
+}
+.sponsor-placement button {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+}
+.sponsor-companion {
+  position: absolute;
+  right: clamp(1rem, 4vw, 3.5rem);
+  bottom: 6.5rem;
+  z-index: 5;
+  display: flex;
+  max-width: 24rem;
+  padding: 0.7rem;
+  opacity: 0.88;
+}
+.sponsor-companion img {
+  width: 4rem;
+  height: 3.5rem;
+}
+.sponsor-companion p {
+  display: none;
+}
+.sponsor-companion strong {
+  font-size: 0.75rem;
+}
+.sponsor-companion button {
+  padding: 0.45rem;
+  font-size: 0.6rem;
+}
+.ad-manager {
+  display: grid;
+  gap: 1.5rem;
+}
+.ad-manager > header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.ad-manager h2 {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  letter-spacing: -0.05em;
+}
+.ad-manager > header > span {
+  color: var(--color-muted);
+  font-size: 0.65rem;
+}
+.ad-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.7rem;
+}
+.ad-metrics article {
+  display: grid;
+  gap: 0.3rem;
+  padding: 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+.ad-metrics strong {
+  font-size: 2rem;
+}
+.ad-metrics small {
+  color: var(--color-muted);
+}
+.ad-workspace {
+  display: grid;
+  grid-template-columns: minmax(18rem, 0.7fr) 1.3fr;
+  gap: 1rem;
+}
+.ad-workspace > form,
+.campaign-list {
+  display: grid;
+  align-content: start;
+  gap: 0.8rem;
+  padding: 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+.ad-workspace h3 {
+  margin: 0 0 0.5rem;
+}
+.ad-workspace form label {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--color-muted);
+  font-size: 0.62rem;
+}
+.ad-workspace form input,
+.ad-workspace form textarea,
+.ad-workspace form select,
+.campaign-list select {
+  padding: 0.65rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.45rem;
+  background: #0d0d0c;
+  color: white;
+}
+.ad-workspace form > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+.campaign-list article {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--color-line);
+}
+.campaign-list article > div {
+  display: grid;
+  gap: 0.2rem;
+}
+.campaign-list article small,
+.campaign-list article span {
+  color: var(--color-muted);
+  font-size: 0.58rem;
+}
+@media (max-width: 800px) {
+  .sponsor-placement {
+    grid-template-columns: 1fr;
+  }
+  .sponsor-placement button {
+    justify-self: start;
+  }
+  .sponsor-companion {
+    right: 0.7rem;
+    bottom: 6rem;
+    left: 0.7rem;
+    display: grid;
+    grid-template-columns: 3rem 1fr auto;
+  }
+  .sponsor-companion img {
+    width: 3rem;
+    height: 3rem;
+  }
+  .ad-metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ad-workspace {
+    grid-template-columns: 1fr;
+  }
+  .campaign-list article {
+    grid-template-columns: 1fr 1fr;
+  }
+}
 @media (max-width: 800px) {
   .discovery-search {
     grid-template-columns: 1fr;

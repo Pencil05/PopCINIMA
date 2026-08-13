@@ -641,6 +641,126 @@ export const viewerPreferences = sqliteTable("viewer_preferences", {
     .default(sql`CURRENT_TIMESTAMP`),
 });
 
+export const sponsors = sqliteTable("sponsors", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  slug: text("slug").notNull().unique(),
+  websiteUrl: text("website_url").notNull(),
+  status: text("status", { enum: ["ACTIVE", "PAUSED", "ARCHIVED"] })
+    .notNull()
+    .default("ACTIVE"),
+  ...timestamps,
+});
+
+export const sponsorCampaigns = sqliteTable(
+  "sponsor_campaigns",
+  {
+    id: text("id").primaryKey(),
+    sponsorId: text("sponsor_id")
+      .notNull()
+      .references(() => sponsors.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    status: text("status", { enum: ["DRAFT", "ACTIVE", "PAUSED", "COMPLETED"] })
+      .notNull()
+      .default("DRAFT"),
+    startsAt: text("starts_at").notNull(),
+    endsAt: text("ends_at").notNull(),
+    priority: integer("priority").notNull().default(0),
+    frequencyCap: integer("frequency_cap").notNull().default(3),
+    targetingJson: text("targeting_json").notNull().default("{}"),
+    ...timestamps,
+  },
+  (table) => [
+    index("idx_campaigns_delivery").on(
+      table.status,
+      table.startsAt,
+      table.endsAt,
+      table.priority,
+    ),
+  ],
+);
+
+export const adCreatives = sqliteTable(
+  "ad_creatives",
+  {
+    id: text("id").primaryKey(),
+    campaignId: text("campaign_id")
+      .notNull()
+      .references(() => sponsorCampaigns.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    headline: text("headline").notNull(),
+    body: text("body").notNull(),
+    imageUrl: text("image_url"),
+    destinationUrl: text("destination_url").notNull(),
+    status: text("status", { enum: ["DRAFT", "ACTIVE", "REJECTED"] })
+      .notNull()
+      .default("DRAFT"),
+    ...timestamps,
+  },
+  (table) => [
+    index("idx_creatives_campaign_status").on(table.campaignId, table.status),
+  ],
+);
+
+export const adPlacements = sqliteTable(
+  "ad_placements",
+  {
+    id: text("id").primaryKey(),
+    key: text("key").notNull().unique(),
+    name: text("name").notNull(),
+    surface: text("surface", {
+      enum: [
+        "HOME_BANNER",
+        "HOME_RAIL",
+        "CATEGORY",
+        "MOVIE_DETAIL",
+        "PLAYER_COMPANION",
+        "PREROLL",
+        "POSTROLL",
+      ],
+    }).notNull(),
+    enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
+    campaignId: text("campaign_id").references(() => sponsorCampaigns.id, {
+      onDelete: "set null",
+    }),
+    ...timestamps,
+  },
+  (table) => [
+    index("idx_placements_surface_enabled").on(table.surface, table.enabled),
+  ],
+);
+
+export const adEvents = sqliteTable(
+  "ad_events",
+  {
+    id: text("id").primaryKey(),
+    placementId: text("placement_id")
+      .notNull()
+      .references(() => adPlacements.id, { onDelete: "cascade" }),
+    creativeId: text("creative_id")
+      .notNull()
+      .references(() => adCreatives.id, { onDelete: "cascade" }),
+    type: text("type", {
+      enum: ["IMPRESSION", "CLICK", "PLAYBACK_START", "PLAYBACK_COMPLETE"],
+    }).notNull(),
+    viewerHash: text("viewer_hash").notNull(),
+    bucket: text("bucket").notNull(),
+    occurredAt: text("occurred_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [
+    uniqueIndex("idx_ad_events_dedupe").on(
+      table.placementId,
+      table.creativeId,
+      table.type,
+      table.viewerHash,
+      table.bucket,
+    ),
+    index("idx_ad_events_reporting").on(table.occurredAt, table.type),
+  ],
+);
+
 export const playbackSessions = sqliteTable(
   "playback_sessions",
   {

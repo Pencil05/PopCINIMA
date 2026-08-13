@@ -6,6 +6,7 @@ import { CatalogHeader } from "@/app/components/CatalogHeader";
 import { catalogRepository } from "@/lib/catalog/repository";
 import { findDatabasePublishedMovie } from "@/lib/catalog/database";
 import { WatchlistButton } from "@/app/components/WatchlistButton";
+import { SponsorPlacement } from "@/app/components/SponsorPlacement";
 
 export const dynamic = "force-dynamic";
 
@@ -78,6 +79,9 @@ export default async function MovieDetailPage({
             </button>
           </div>
         </div>
+      </section>
+      <section className="catalog-section">
+        <SponsorPlacement placementKey="movie-detail-companion" />
       </section>
       <section className="detail-facts">
         <div>

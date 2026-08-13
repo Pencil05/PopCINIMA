@@ -19,6 +19,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { activeMarker, shouldPersistProgress } from "@/domain/playback";
+import { SponsorPlacement } from "./SponsorPlacement";
 
 type Playback = {
   movie: {
@@ -354,6 +355,9 @@ export function CinematicPlayer({ slug }: { slug: string }) {
             Find your next movie
           </Link>
         </div>
+      ) : null}
+      {controls && !ended ? (
+        <SponsorPlacement placementKey="player-companion" variant="companion" />
       ) : null}
       <div className="player-center-action" aria-hidden="true">
         {playing || ended ? null : <Play size={38} fill="currentColor" />}

@@ -65,6 +65,11 @@ export function AccountShell({
                 <Clock3 size={17} /> Catalog CMS
               </a>
             ) : null}
+            {user.permissions.includes("advertising:manage") ? (
+              <a href="/advertising">
+                <Sparkles size={17} /> Sponsor studio
+              </a>
+            ) : null}
           </nav>
           <a
             className="account-signout"

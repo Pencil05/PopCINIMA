@@ -16,6 +16,7 @@ import {
   X,
 } from "./icons";
 import { MovieRail } from "./MovieRail";
+import { SponsorPlacement } from "./SponsorPlacement";
 
 type HomeExperienceProps = {
   movies: Movie[];
@@ -240,6 +241,7 @@ export function HomeExperience({ movies, rails }: HomeExperienceProps) {
         </section>
 
         <div className="content-stage">
+          <SponsorPlacement placementKey="home-banner" />
           {rails.map((rail) => (
             <MovieRail
               key={rail.id}
