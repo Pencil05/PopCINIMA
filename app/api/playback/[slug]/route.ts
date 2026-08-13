@@ -4,21 +4,29 @@ import {
   createPlaybackSession,
   findPlayableMovie,
   getProgress,
+  hasManagedMovieSlug,
 } from "@/lib/playback/repository";
 import { catalogRepository } from "@/lib/catalog/repository";
 import { getViewerLibrary } from "@/lib/discovery/repository";
+import { getRequestCountry } from "@/lib/request-country";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ slug: string }> },
 ) {
   const auth = await authorizeRequest("playback:watch");
   if (!auth.allowed) return auth.response;
   const slug = (await params).slug;
-  const record = await findPlayableMovie(slug);
+  const record = await findPlayableMovie(
+    slug,
+    new Date(),
+    getRequestCountry(request),
+  );
   if (!record) {
+    if (await hasManagedMovieSlug(slug))
+      return Response.json({ error: "NOT_PLAYABLE" }, { status: 404 });
     const demo = catalogRepository.findPublishedMovie(slug);
     if (!demo) return Response.json({ error: "NOT_PLAYABLE" }, { status: 404 });
     const library = await getViewerLibrary(auth.user.id);

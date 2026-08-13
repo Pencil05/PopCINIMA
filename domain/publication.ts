@@ -98,3 +98,30 @@ export function isPubliclyVisible(input: {
     (!input.expiresAt || input.expiresAt > input.now)
   );
 }
+
+export function isTerritoryAllowed(input: {
+  mode: "WORLDWIDE" | "ALLOW" | "DENY";
+  territories: readonly string[];
+  countryCode?: string | null;
+}): boolean {
+  if (input.mode === "WORLDWIDE") return true;
+  const country = input.countryCode?.trim().toUpperCase();
+  if (!country || !/^[A-Z]{2}$/.test(country)) return false;
+  const territories = new Set(
+    input.territories.map((value) => value.trim().toUpperCase()),
+  );
+  return input.mode === "ALLOW"
+    ? territories.has(country)
+    : !territories.has(country);
+}
+
+export function parseTerritories(value: string): string[] {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}

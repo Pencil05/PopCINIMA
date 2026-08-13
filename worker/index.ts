@@ -6,6 +6,7 @@ import {
 } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
 import { verifyPlaybackToken } from "../lib/playback/token";
+import { isTerritoryAllowed, parseTerritories } from "../domain/publication";
 
 interface Env {
   ASSETS: Fetcher;
@@ -150,11 +151,26 @@ async function handlePrivatePlayback(request: Request, env: Env) {
   )
     return Response.json({ error: "INVALID_PLAYBACK_GRANT" }, { status: 403 });
   const row = await env.DB.prepare(
-    "SELECT ma.storage_key, ma.mime_type FROM movie_assets ma INNER JOIN movies m ON m.id = ma.movie_id INNER JOIN rights_records rr ON rr.movie_id = m.id WHERE ma.id = ? AND ma.movie_id = ? AND ma.status = 'READY' AND ma.kind IN ('HLS_MANIFEST','SUBTITLE','AUDIO','THUMBNAIL') AND m.state = 'PUBLISHED' AND m.visibility != 'PRIVATE' AND (m.published_at IS NULL OR m.published_at <= CURRENT_TIMESTAMP) AND (m.expires_at IS NULL OR m.expires_at > CURRENT_TIMESTAMP) AND rr.starts_at <= CURRENT_TIMESTAMP AND (rr.expires_at IS NULL OR rr.expires_at > CURRENT_TIMESTAMP) LIMIT 1",
+    "SELECT ma.storage_key, ma.mime_type, rr.territory_mode, rr.territories_json FROM movie_assets ma INNER JOIN movies m ON m.id = ma.movie_id INNER JOIN rights_records rr ON rr.movie_id = m.id WHERE ma.id = ? AND ma.movie_id = ? AND ma.status = 'READY' AND ma.kind IN ('HLS_MANIFEST','SUBTITLE','AUDIO','THUMBNAIL') AND m.state = 'PUBLISHED' AND m.visibility != 'PRIVATE' AND (m.published_at IS NULL OR m.published_at <= CURRENT_TIMESTAMP) AND (m.expires_at IS NULL OR m.expires_at > CURRENT_TIMESTAMP) AND rr.starts_at <= CURRENT_TIMESTAMP AND (rr.expires_at IS NULL OR rr.expires_at > CURRENT_TIMESTAMP) LIMIT 1",
   )
     .bind(assetId, movieId)
-    .first<{ storage_key: string; mime_type: string }>();
-  if (!row)
+    .first<{
+      storage_key: string;
+      mime_type: string;
+      territory_mode: "WORLDWIDE" | "ALLOW" | "DENY";
+      territories_json: string;
+    }>();
+  const countryCode =
+    request.headers.get("cf-ipcountry") ??
+    request.headers.get("x-viewer-country");
+  if (
+    !row ||
+    !isTerritoryAllowed({
+      mode: row.territory_mode,
+      territories: parseTerritories(row.territories_json),
+      countryCode,
+    })
+  )
     return Response.json({ error: "MEDIA_NOT_AVAILABLE" }, { status: 404 });
   if (!row.storage_key.startsWith(`private/derived/${movieId}/`))
     return Response.json({ error: "MEDIA_NOT_AVAILABLE" }, { status: 404 });

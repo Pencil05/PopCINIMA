@@ -5,8 +5,16 @@ import {
   canTransitionPublication,
   isPubliclyPlayable,
   isPubliclyVisible,
+  isTerritoryAllowed,
+  parseTerritories,
   validatePublication,
 } from "../domain/publication.ts";
+import {
+  reportCaseType,
+  requiresExplicitConfirmation,
+  restorePublicationState,
+  validateContentReport,
+} from "../domain/moderation.ts";
 import {
   calculateMultipartPlan,
   canRetryProcessing,
@@ -114,6 +122,71 @@ test("catalog lifecycle rejects unsafe transitions and incomplete rights", () =>
     }),
     ["PUBLISH_DATE_REQUIRED"],
   );
+});
+
+test("territory rules fail closed when location is missing", () => {
+  assert.equal(
+    isTerritoryAllowed({
+      mode: "WORLDWIDE",
+      territories: [],
+      countryCode: null,
+    }),
+    true,
+  );
+  assert.equal(
+    isTerritoryAllowed({
+      mode: "ALLOW",
+      territories: ["TH", "JP"],
+      countryCode: "th",
+    }),
+    true,
+  );
+  assert.equal(
+    isTerritoryAllowed({
+      mode: "ALLOW",
+      territories: ["TH"],
+      countryCode: null,
+    }),
+    false,
+  );
+  assert.equal(
+    isTerritoryAllowed({
+      mode: "DENY",
+      territories: ["US"],
+      countryCode: "US",
+    }),
+    false,
+  );
+  assert.deepEqual(parseTerritories('["TH", 7, "JP"]'), ["TH", "JP"]);
+  assert.deepEqual(parseTerritories("not-json"), []);
+});
+
+test("moderation validates reports and safety-critical actions", () => {
+  assert.deepEqual(
+    validateContentReport({
+      movieSlug: "afterlight",
+      category: "COPYRIGHT",
+      description: "A detailed copyright report with evidence.",
+    }),
+    [],
+  );
+  assert.deepEqual(
+    validateContentReport({
+      movieSlug: "Bad Slug",
+      category: "NOPE",
+      description: "short",
+    }),
+    [
+      "INVALID_MOVIE_SLUG",
+      "INVALID_REPORT_CATEGORY",
+      "DESCRIPTION_MUST_BE_20_TO_2000_CHARACTERS",
+    ],
+  );
+  assert.equal(reportCaseType("COPYRIGHT"), "TAKEDOWN");
+  assert.equal(restorePublicationState("PUBLISHED"), "PUBLISHED");
+  assert.equal(restorePublicationState("DRAFT"), "PENDING_REVIEW");
+  assert.equal(requiresExplicitConfirmation("SUSPEND"), true);
+  assert.equal(requiresExplicitConfirmation("RESOLVE"), false);
 });
 
 test("media ingestion validates type, size, multipart plan, and safe object keys", () => {

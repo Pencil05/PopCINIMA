@@ -816,6 +816,146 @@ export const playbackMarkers = sqliteTable(
   ],
 );
 
+export const contentReports = sqliteTable(
+  "content_reports",
+  {
+    id: text("id").primaryKey(),
+    movieSlug: text("movie_slug").notNull(),
+    movieId: text("movie_id").references(() => movies.id, {
+      onDelete: "set null",
+    }),
+    reporterId: text("reporter_id")
+      .notNull()
+      .references(() => users.id),
+    category: text("category", {
+      enum: [
+        "COPYRIGHT",
+        "INAPPROPRIATE",
+        "INCORRECT_METADATA",
+        "PLAYBACK_TECHNICAL",
+        "OTHER",
+      ],
+    }).notNull(),
+    description: text("description").notNull(),
+    status: text("status", {
+      enum: ["OPEN", "TRIAGED", "RESOLVED", "DISMISSED"],
+    })
+      .notNull()
+      .default("OPEN"),
+    ...timestamps,
+  },
+  (table) => [
+    index("idx_content_reports_queue").on(table.status, table.createdAt),
+    index("idx_content_reports_movie").on(table.movieSlug, table.status),
+    index("idx_content_reports_reporter").on(table.reporterId, table.createdAt),
+  ],
+);
+
+export const moderationCases = sqliteTable(
+  "moderation_cases",
+  {
+    id: text("id").primaryKey(),
+    reportId: text("report_id").references(() => contentReports.id, {
+      onDelete: "set null",
+    }),
+    movieSlug: text("movie_slug").notNull(),
+    movieId: text("movie_id").references(() => movies.id, {
+      onDelete: "set null",
+    }),
+    assignedTo: text("assigned_to").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    type: text("type", {
+      enum: ["RIGHTS", "CONTENT", "TECHNICAL", "TAKEDOWN"],
+    }).notNull(),
+    priority: text("priority", {
+      enum: ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
+    })
+      .notNull()
+      .default("MEDIUM"),
+    status: text("status", {
+      enum: ["OPEN", "IN_REVIEW", "ACTIONED", "CLOSED"],
+    })
+      .notNull()
+      .default("OPEN"),
+    previousMovieState: text("previous_movie_state"),
+    decision: text("decision").notNull().default(""),
+    openedAt: text("opened_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    resolvedAt: text("resolved_at"),
+    ...timestamps,
+  },
+  (table) => [
+    index("idx_moderation_cases_queue").on(
+      table.status,
+      table.priority,
+      table.openedAt,
+    ),
+    index("idx_moderation_cases_movie").on(table.movieSlug, table.status),
+    uniqueIndex("idx_moderation_cases_report").on(table.reportId),
+  ],
+);
+
+export const moderationActions = sqliteTable(
+  "moderation_actions",
+  {
+    id: text("id").primaryKey(),
+    caseId: text("case_id")
+      .notNull()
+      .references(() => moderationCases.id, { onDelete: "cascade" }),
+    actorId: text("actor_id")
+      .notNull()
+      .references(() => users.id),
+    action: text("action", {
+      enum: [
+        "OPENED",
+        "TRIAGED",
+        "SUSPENDED",
+        "RESTORED",
+        "RESOLVED",
+        "DISMISSED",
+        "NOTE",
+      ],
+    }).notNull(),
+    fromState: text("from_state"),
+    toState: text("to_state"),
+    note: text("note").notNull().default(""),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [
+    index("idx_moderation_actions_case_time").on(table.caseId, table.createdAt),
+  ],
+);
+
+export const rightsReviews = sqliteTable(
+  "rights_reviews",
+  {
+    id: text("id").primaryKey(),
+    movieId: text("movie_id")
+      .notNull()
+      .references(() => movies.id, { onDelete: "cascade" }),
+    reviewerId: text("reviewer_id")
+      .notNull()
+      .references(() => users.id),
+    status: text("status", {
+      enum: ["PENDING", "APPROVED", "REJECTED", "EXPIRED"],
+    })
+      .notNull()
+      .default("PENDING"),
+    findings: text("findings").notNull().default(""),
+    reviewedAt: text("reviewed_at"),
+    nextReviewAt: text("next_review_at"),
+    ...timestamps,
+  },
+  (table) => [
+    index("idx_rights_reviews_queue").on(table.status, table.nextReviewAt),
+    index("idx_rights_reviews_movie").on(table.movieId, table.createdAt),
+  ],
+);
+
 export const auditLogs = sqliteTable(
   "audit_logs",
   {

@@ -1,6 +1,10 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
-import { isPubliclyVisible } from "@/domain/publication";
+import {
+  isPubliclyVisible,
+  isTerritoryAllowed,
+  parseTerritories,
+} from "@/domain/publication";
 import {
   movieAssets,
   movies,
@@ -10,7 +14,11 @@ import {
   watchProgress,
 } from "@/db/schema";
 
-export async function findPlayableMovie(slug: string, now = new Date()) {
+export async function findPlayableMovie(
+  slug: string,
+  now = new Date(),
+  countryCode?: string | null,
+) {
   const [row] = await getDb()
     .select({ movie: movies, rights: rightsRecords })
     .from(movies)
@@ -29,6 +37,11 @@ export async function findPlayableMovie(slug: string, now = new Date()) {
       rightsStart: new Date(row.rights.startsAt),
       rightsEnd: row.rights.expiresAt ? new Date(row.rights.expiresAt) : null,
       now,
+    }) ||
+    !isTerritoryAllowed({
+      mode: row.rights.territoryMode,
+      territories: parseTerritories(row.rights.territoriesJson),
+      countryCode,
     })
   )
     return null;
@@ -53,6 +66,15 @@ export async function findPlayableMovie(slug: string, now = new Date()) {
     .from(playbackMarkers)
     .where(eq(playbackMarkers.movieId, row.movie.id));
   return { movie: row.movie, assets, markers };
+}
+
+export async function hasManagedMovieSlug(slug: string): Promise<boolean> {
+  const [row] = await getDb()
+    .select({ id: movies.id })
+    .from(movies)
+    .where(eq(movies.slug, slug))
+    .limit(1);
+  return Boolean(row);
 }
 
 export async function getAsset(assetId: string) {

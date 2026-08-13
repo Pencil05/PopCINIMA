@@ -1,8 +1,13 @@
 import { authorizeRequest } from "@/lib/auth/authorize";
 import { normalizeProgress } from "@/domain/playback";
-import { findPlayableMovie, saveProgress } from "@/lib/playback/repository";
+import {
+  findPlayableMovie,
+  hasManagedMovieSlug,
+  saveProgress,
+} from "@/lib/playback/repository";
 import { findUnifiedMovie } from "@/lib/discovery/catalog";
 import { saveHistory } from "@/lib/discovery/repository";
+import { getRequestCountry } from "@/lib/request-country";
 
 export const dynamic = "force-dynamic";
 
@@ -11,8 +16,13 @@ export async function PUT(request: Request) {
   if (!auth.allowed) return auth.response;
   const body = (await request.json()) as Record<string, unknown>;
   const slug = String(body.slug ?? "");
-  const playable = await findPlayableMovie(slug);
-  const unified = playable ? null : await findUnifiedMovie(slug);
+  const playable = await findPlayableMovie(
+    slug,
+    new Date(),
+    getRequestCountry(request),
+  );
+  const managed = playable ? false : await hasManagedMovieSlug(slug);
+  const unified = playable || managed ? null : await findUnifiedMovie(slug);
   if (!playable && !unified)
     return Response.json({ error: "NOT_PLAYABLE" }, { status: 404 });
   const progress = normalizeProgress({

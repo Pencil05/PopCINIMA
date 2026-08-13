@@ -75,3 +75,11 @@ Phases 0–2 establish the production foundation, public design system, platform
 ## Phase 2 access bootstrap
 
 Hosted sign-in is dispatched by the Sites platform. Set comma-separated email allowlists for initial operational access using `BOOTSTRAP_UPLOADER_EMAILS`, `BOOTSTRAP_MODERATOR_EMAILS`, and `BOOTSTRAP_ADMIN_EMAILS`. Every signed-in user receives `USER`; additional roles are granted only on exact normalized email matches and are stored in the database. UI visibility never replaces server permission checks.
+
+# Phase 8 — Trust, rights, and moderation
+
+PopMovie now accepts attributable content reports, opens priority moderation
+cases, records immutable case history, reviews expiring rights, and can suspend
+managed publication immediately. Playback enforces publication state, movie and
+rights expiry, plus worldwide/allow/deny territory rules at both token issuance
+and private media delivery.

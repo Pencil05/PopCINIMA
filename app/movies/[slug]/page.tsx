@@ -7,6 +7,7 @@ import { catalogRepository } from "@/lib/catalog/repository";
 import { findDatabasePublishedMovie } from "@/lib/catalog/database";
 import { WatchlistButton } from "@/app/components/WatchlistButton";
 import { SponsorPlacement } from "@/app/components/SponsorPlacement";
+import { ReportButton } from "@/app/components/ReportButton";
 
 export const dynamic = "force-dynamic";
 
@@ -74,9 +75,7 @@ export default async function MovieDetailPage({
             <button className="button button-secondary" type="button">
               Watch trailer
             </button>
-            <button className="button button-secondary" type="button">
-              Report
-            </button>
+            <ReportButton movieSlug={movie.slug} />
           </div>
         </div>
       </section>
