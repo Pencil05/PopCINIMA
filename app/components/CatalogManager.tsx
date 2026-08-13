@@ -23,7 +23,10 @@ export function CatalogManager() {
   async function load(target = entity) {
     setStatus("Loading catalog…");
     const response = await fetch(`/api/admin/catalog?entity=${target}`);
-    const data = (await response.json()) as { error?: string; records: RecordRow[] };
+    const data = (await response.json()) as {
+      error?: string;
+      records: RecordRow[];
+    };
     if (!response.ok) {
       setStatus(data.error ?? "Unable to load catalog");
       return;
@@ -32,7 +35,10 @@ export function CatalogManager() {
     setStatus(`${data.records.length} records`);
   }
   useEffect(() => {
-    void load(entity);
+    const timer = window.setTimeout(() => void load(entity), 0);
+    return () => window.clearTimeout(timer);
+    // The selected entity is the request boundary for this catalog view.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entity]);
   async function submit(form: FormData) {
     const id = String(form.get("id") ?? "");
@@ -59,7 +65,10 @@ export function CatalogManager() {
         body: JSON.stringify(body),
       },
     );
-    const data = (await response.json()) as { message?: string; error?: string };
+    const data = (await response.json()) as {
+      message?: string;
+      error?: string;
+    };
     setStatus(
       response.ok
         ? `${id ? "Updated" : "Created"} ${body.name}`

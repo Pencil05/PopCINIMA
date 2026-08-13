@@ -83,18 +83,12 @@
       "indexes": {
         "idx_audit_logs_target": {
           "name": "idx_audit_logs_target",
-          "columns": [
-            "target_type",
-            "target_id"
-          ],
+          "columns": ["target_type", "target_id"],
           "isUnique": false
         },
         "idx_audit_logs_actor_created": {
           "name": "idx_audit_logs_actor_created",
-          "columns": [
-            "actor_id",
-            "created_at"
-          ],
+          "columns": ["actor_id", "created_at"],
           "isUnique": false
         }
       },
@@ -103,12 +97,8 @@
           "name": "audit_logs_actor_id_users_id_fk",
           "tableFrom": "audit_logs",
           "tableTo": "users",
-          "columnsFrom": [
-            "actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["actor_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -229,17 +219,12 @@
       "indexes": {
         "idx_categories_slug": {
           "name": "idx_categories_slug",
-          "columns": [
-            "slug"
-          ],
+          "columns": ["slug"],
           "isUnique": true
         },
         "idx_categories_public_order": {
           "name": "idx_categories_public_order",
-          "columns": [
-            "visibility",
-            "sort_order"
-          ],
+          "columns": ["visibility", "sort_order"],
           "isUnique": false
         }
       },
@@ -277,9 +262,7 @@
       "indexes": {
         "idx_collection_movies_movie": {
           "name": "idx_collection_movies_movie",
-          "columns": [
-            "movie_id"
-          ],
+          "columns": ["movie_id"],
           "isUnique": false
         }
       },
@@ -288,12 +271,8 @@
           "name": "collection_movies_collection_id_collections_id_fk",
           "tableFrom": "collection_movies",
           "tableTo": "collections",
-          "columnsFrom": [
-            "collection_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["collection_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -301,22 +280,15 @@
           "name": "collection_movies_movie_id_movies_id_fk",
           "tableFrom": "collection_movies",
           "tableTo": "movies",
-          "columnsFrom": [
-            "movie_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["movie_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "collection_movies_collection_id_movie_id_pk": {
-          "columns": [
-            "collection_id",
-            "movie_id"
-          ],
+          "columns": ["collection_id", "movie_id"],
           "name": "collection_movies_collection_id_movie_id_pk"
         }
       },
@@ -398,9 +370,7 @@
       "indexes": {
         "idx_collections_slug": {
           "name": "idx_collections_slug",
-          "columns": [
-            "slug"
-          ],
+          "columns": ["slug"],
           "isUnique": true
         }
       },
@@ -461,9 +431,7 @@
       "indexes": {
         "genres_slug_unique": {
           "name": "genres_slug_unique",
-          "columns": [
-            "slug"
-          ],
+          "columns": ["slug"],
           "isUnique": true
         }
       },
@@ -559,17 +527,12 @@
       "indexes": {
         "idx_movie_assets_storage_key": {
           "name": "idx_movie_assets_storage_key",
-          "columns": [
-            "storage_key"
-          ],
+          "columns": ["storage_key"],
           "isUnique": true
         },
         "idx_movie_assets_movie_kind": {
           "name": "idx_movie_assets_movie_kind",
-          "columns": [
-            "movie_id",
-            "kind"
-          ],
+          "columns": ["movie_id", "kind"],
           "isUnique": false
         }
       },
@@ -578,12 +541,8 @@
           "name": "movie_assets_movie_id_movies_id_fk",
           "tableFrom": "movie_assets",
           "tableTo": "movies",
-          "columnsFrom": [
-            "movie_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["movie_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -621,10 +580,7 @@
       "indexes": {
         "idx_movie_categories_category": {
           "name": "idx_movie_categories_category",
-          "columns": [
-            "category_id",
-            "sort_order"
-          ],
+          "columns": ["category_id", "sort_order"],
           "isUnique": false
         }
       },
@@ -633,12 +589,8 @@
           "name": "movie_categories_movie_id_movies_id_fk",
           "tableFrom": "movie_categories",
           "tableTo": "movies",
-          "columnsFrom": [
-            "movie_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["movie_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -646,22 +598,15 @@
           "name": "movie_categories_category_id_categories_id_fk",
           "tableFrom": "movie_categories",
           "tableTo": "categories",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["category_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "movie_categories_movie_id_category_id_pk": {
-          "columns": [
-            "movie_id",
-            "category_id"
-          ],
+          "columns": ["movie_id", "category_id"],
           "name": "movie_categories_movie_id_category_id_pk"
         }
       },
@@ -689,9 +634,7 @@
       "indexes": {
         "idx_movie_genres_genre": {
           "name": "idx_movie_genres_genre",
-          "columns": [
-            "genre_id"
-          ],
+          "columns": ["genre_id"],
           "isUnique": false
         }
       },
@@ -700,12 +643,8 @@
           "name": "movie_genres_movie_id_movies_id_fk",
           "tableFrom": "movie_genres",
           "tableTo": "movies",
-          "columnsFrom": [
-            "movie_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["movie_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -713,22 +652,15 @@
           "name": "movie_genres_genre_id_genres_id_fk",
           "tableFrom": "movie_genres",
           "tableTo": "genres",
-          "columnsFrom": [
-            "genre_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["genre_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "movie_genres_movie_id_genre_id_pk": {
-          "columns": [
-            "movie_id",
-            "genre_id"
-          ],
+          "columns": ["movie_id", "genre_id"],
           "name": "movie_genres_movie_id_genre_id_pk"
         }
       },
@@ -779,10 +711,7 @@
       "indexes": {
         "idx_movie_people_person": {
           "name": "idx_movie_people_person",
-          "columns": [
-            "person_id",
-            "credit_type"
-          ],
+          "columns": ["person_id", "credit_type"],
           "isUnique": false
         }
       },
@@ -791,12 +720,8 @@
           "name": "movie_people_movie_id_movies_id_fk",
           "tableFrom": "movie_people",
           "tableTo": "movies",
-          "columnsFrom": [
-            "movie_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["movie_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -804,23 +729,15 @@
           "name": "movie_people_person_id_people_id_fk",
           "tableFrom": "movie_people",
           "tableTo": "people",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "movie_people_movie_id_person_id_credit_type_pk": {
-          "columns": [
-            "movie_id",
-            "person_id",
-            "credit_type"
-          ],
+          "columns": ["movie_id", "person_id", "credit_type"],
           "name": "movie_people_movie_id_person_id_credit_type_pk"
         }
       },
@@ -855,9 +772,7 @@
       "indexes": {
         "idx_movie_studios_studio": {
           "name": "idx_movie_studios_studio",
-          "columns": [
-            "studio_id"
-          ],
+          "columns": ["studio_id"],
           "isUnique": false
         }
       },
@@ -866,12 +781,8 @@
           "name": "movie_studios_movie_id_movies_id_fk",
           "tableFrom": "movie_studios",
           "tableTo": "movies",
-          "columnsFrom": [
-            "movie_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["movie_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -879,23 +790,15 @@
           "name": "movie_studios_studio_id_studios_id_fk",
           "tableFrom": "movie_studios",
           "tableTo": "studios",
-          "columnsFrom": [
-            "studio_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["studio_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "movie_studios_movie_id_studio_id_relationship_pk": {
-          "columns": [
-            "movie_id",
-            "studio_id",
-            "relationship"
-          ],
+          "columns": ["movie_id", "studio_id", "relationship"],
           "name": "movie_studios_movie_id_studio_id_relationship_pk"
         }
       },
@@ -923,9 +826,7 @@
       "indexes": {
         "idx_movie_tags_tag": {
           "name": "idx_movie_tags_tag",
-          "columns": [
-            "tag_id"
-          ],
+          "columns": ["tag_id"],
           "isUnique": false
         }
       },
@@ -934,12 +835,8 @@
           "name": "movie_tags_movie_id_movies_id_fk",
           "tableFrom": "movie_tags",
           "tableTo": "movies",
-          "columnsFrom": [
-            "movie_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["movie_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -947,22 +844,15 @@
           "name": "movie_tags_tag_id_tags_id_fk",
           "tableFrom": "movie_tags",
           "tableTo": "tags",
-          "columnsFrom": [
-            "tag_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tag_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "movie_tags_movie_id_tag_id_pk": {
-          "columns": [
-            "movie_id",
-            "tag_id"
-          ],
+          "columns": ["movie_id", "tag_id"],
           "name": "movie_tags_movie_id_tag_id_pk"
         }
       },
@@ -1144,25 +1034,17 @@
       "indexes": {
         "idx_movies_slug": {
           "name": "idx_movies_slug",
-          "columns": [
-            "slug"
-          ],
+          "columns": ["slug"],
           "isUnique": true
         },
         "idx_movies_publication": {
           "name": "idx_movies_publication",
-          "columns": [
-            "state",
-            "visibility",
-            "published_at"
-          ],
+          "columns": ["state", "visibility", "published_at"],
           "isUnique": false
         },
         "idx_movies_uploader_id": {
           "name": "idx_movies_uploader_id",
-          "columns": [
-            "uploader_id"
-          ],
+          "columns": ["uploader_id"],
           "isUnique": false
         }
       },
@@ -1171,12 +1053,8 @@
           "name": "movies_uploader_id_users_id_fk",
           "tableFrom": "movies",
           "tableTo": "users",
-          "columnsFrom": [
-            "uploader_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["uploader_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1258,16 +1136,12 @@
       "indexes": {
         "idx_people_slug": {
           "name": "idx_people_slug",
-          "columns": [
-            "slug"
-          ],
+          "columns": ["slug"],
           "isUnique": true
         },
         "idx_people_name": {
           "name": "idx_people_name",
-          "columns": [
-            "name"
-          ],
+          "columns": ["name"],
           "isUnique": false
         }
       },
@@ -1312,9 +1186,7 @@
       "indexes": {
         "permissions_key_unique": {
           "name": "permissions_key_unique",
-          "columns": [
-            "key"
-          ],
+          "columns": ["key"],
           "isUnique": true
         }
       },
@@ -1391,9 +1263,7 @@
       "indexes": {
         "idx_profiles_handle": {
           "name": "idx_profiles_handle",
-          "columns": [
-            "handle"
-          ],
+          "columns": ["handle"],
           "isUnique": true
         }
       },
@@ -1402,12 +1272,8 @@
           "name": "profiles_user_id_users_id_fk",
           "tableFrom": "profiles",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1525,16 +1391,12 @@
       "indexes": {
         "idx_rights_movie_id": {
           "name": "idx_rights_movie_id",
-          "columns": [
-            "movie_id"
-          ],
+          "columns": ["movie_id"],
           "isUnique": false
         },
         "idx_rights_expiration": {
           "name": "idx_rights_expiration",
-          "columns": [
-            "expires_at"
-          ],
+          "columns": ["expires_at"],
           "isUnique": false
         }
       },
@@ -1543,12 +1405,8 @@
           "name": "rights_records_movie_id_movies_id_fk",
           "tableFrom": "rights_records",
           "tableTo": "movies",
-          "columnsFrom": [
-            "movie_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["movie_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1556,12 +1414,8 @@
           "name": "rights_records_declared_by_users_id_fk",
           "tableFrom": "rights_records",
           "tableTo": "users",
-          "columnsFrom": [
-            "declared_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["declared_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1591,9 +1445,7 @@
       "indexes": {
         "idx_role_permissions_permission_id": {
           "name": "idx_role_permissions_permission_id",
-          "columns": [
-            "permission_id"
-          ],
+          "columns": ["permission_id"],
           "isUnique": false
         }
       },
@@ -1602,12 +1454,8 @@
           "name": "role_permissions_role_id_roles_id_fk",
           "tableFrom": "role_permissions",
           "tableTo": "roles",
-          "columnsFrom": [
-            "role_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["role_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1615,22 +1463,15 @@
           "name": "role_permissions_permission_id_permissions_id_fk",
           "tableFrom": "role_permissions",
           "tableTo": "permissions",
-          "columnsFrom": [
-            "permission_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["permission_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "role_permissions_role_id_permission_id_pk": {
-          "columns": [
-            "role_id",
-            "permission_id"
-          ],
+          "columns": ["role_id", "permission_id"],
           "name": "role_permissions_role_id_permission_id_pk"
         }
       },
@@ -1681,9 +1522,7 @@
       "indexes": {
         "roles_key_unique": {
           "name": "roles_key_unique",
-          "columns": [
-            "key"
-          ],
+          "columns": ["key"],
           "isUnique": true
         }
       },
@@ -1766,9 +1605,7 @@
       "indexes": {
         "idx_studios_slug": {
           "name": "idx_studios_slug",
-          "columns": [
-            "slug"
-          ],
+          "columns": ["slug"],
           "isUnique": true
         }
       },
@@ -1821,9 +1658,7 @@
       "indexes": {
         "tags_slug_unique": {
           "name": "tags_slug_unique",
-          "columns": [
-            "slug"
-          ],
+          "columns": ["slug"],
           "isUnique": true
         }
       },
@@ -1941,17 +1776,12 @@
       "indexes": {
         "idx_transcode_jobs_idempotency": {
           "name": "idx_transcode_jobs_idempotency",
-          "columns": [
-            "idempotency_key"
-          ],
+          "columns": ["idempotency_key"],
           "isUnique": true
         },
         "idx_transcode_jobs_queue": {
           "name": "idx_transcode_jobs_queue",
-          "columns": [
-            "state",
-            "created_at"
-          ],
+          "columns": ["state", "created_at"],
           "isUnique": false
         }
       },
@@ -1960,12 +1790,8 @@
           "name": "transcode_jobs_movie_id_movies_id_fk",
           "tableFrom": "transcode_jobs",
           "tableTo": "movies",
-          "columnsFrom": [
-            "movie_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["movie_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1973,12 +1799,8 @@
           "name": "transcode_jobs_source_asset_id_movie_assets_id_fk",
           "tableFrom": "transcode_jobs",
           "tableTo": "movie_assets",
-          "columnsFrom": [
-            "source_asset_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_asset_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2037,9 +1859,7 @@
       "indexes": {
         "idx_upload_parts_session": {
           "name": "idx_upload_parts_session",
-          "columns": [
-            "upload_session_id"
-          ],
+          "columns": ["upload_session_id"],
           "isUnique": false
         }
       },
@@ -2048,22 +1868,15 @@
           "name": "upload_parts_upload_session_id_upload_sessions_id_fk",
           "tableFrom": "upload_parts",
           "tableTo": "upload_sessions",
-          "columnsFrom": [
-            "upload_session_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["upload_session_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "upload_parts_upload_session_id_part_number_pk": {
-          "columns": [
-            "upload_session_id",
-            "part_number"
-          ],
+          "columns": ["upload_session_id", "part_number"],
           "name": "upload_parts_upload_session_id_part_number_pk"
         }
       },
@@ -2192,24 +2005,17 @@
       "indexes": {
         "idx_upload_sessions_provider_id": {
           "name": "idx_upload_sessions_provider_id",
-          "columns": [
-            "provider_upload_id"
-          ],
+          "columns": ["provider_upload_id"],
           "isUnique": true
         },
         "idx_upload_sessions_owner_status": {
           "name": "idx_upload_sessions_owner_status",
-          "columns": [
-            "uploader_id",
-            "status"
-          ],
+          "columns": ["uploader_id", "status"],
           "isUnique": false
         },
         "idx_upload_sessions_movie_id": {
           "name": "idx_upload_sessions_movie_id",
-          "columns": [
-            "movie_id"
-          ],
+          "columns": ["movie_id"],
           "isUnique": false
         }
       },
@@ -2218,12 +2024,8 @@
           "name": "upload_sessions_movie_id_movies_id_fk",
           "tableFrom": "upload_sessions",
           "tableTo": "movies",
-          "columnsFrom": [
-            "movie_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["movie_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2231,12 +2033,8 @@
           "name": "upload_sessions_uploader_id_users_id_fk",
           "tableFrom": "upload_sessions",
           "tableTo": "users",
-          "columnsFrom": [
-            "uploader_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["uploader_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2244,12 +2042,8 @@
           "name": "upload_sessions_asset_id_movie_assets_id_fk",
           "tableFrom": "upload_sessions",
           "tableTo": "movie_assets",
-          "columnsFrom": [
-            "asset_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["asset_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2294,9 +2088,7 @@
       "indexes": {
         "idx_user_roles_role_id": {
           "name": "idx_user_roles_role_id",
-          "columns": [
-            "role_id"
-          ],
+          "columns": ["role_id"],
           "isUnique": false
         }
       },
@@ -2305,12 +2097,8 @@
           "name": "user_roles_user_id_users_id_fk",
           "tableFrom": "user_roles",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2318,12 +2106,8 @@
           "name": "user_roles_role_id_roles_id_fk",
           "tableFrom": "user_roles",
           "tableTo": "roles",
-          "columnsFrom": [
-            "role_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["role_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2331,22 +2115,15 @@
           "name": "user_roles_granted_by_users_id_fk",
           "tableFrom": "user_roles",
           "tableTo": "users",
-          "columnsFrom": [
-            "granted_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["granted_by"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "user_roles_user_id_role_id_pk": {
-          "columns": [
-            "user_id",
-            "role_id"
-          ],
+          "columns": ["user_id", "role_id"],
           "name": "user_roles_user_id_role_id_pk"
         }
       },
@@ -2412,16 +2189,12 @@
       "indexes": {
         "idx_users_external_subject": {
           "name": "idx_users_external_subject",
-          "columns": [
-            "external_subject"
-          ],
+          "columns": ["external_subject"],
           "isUnique": true
         },
         "idx_users_email": {
           "name": "idx_users_email",
-          "columns": [
-            "email"
-          ],
+          "columns": ["email"],
           "isUnique": true
         }
       },

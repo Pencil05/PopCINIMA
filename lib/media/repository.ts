@@ -26,33 +26,29 @@ export async function createSubmission(input: {
   const now = new Date().toISOString();
   const db = getDb();
   await db.batch([
-    db
-      .insert(movies)
-      .values({
-        id: movieId,
-        slug: input.slug,
-        canonicalTitle: input.title,
-        synopsis: input.synopsis,
-        shortDescription: input.synopsis.slice(0, 300),
-        uploaderId: input.userId,
-        state: "DRAFT",
-        visibility: "PRIVATE",
-      }),
-    db
-      .insert(rightsRecords)
-      .values({
-        id: rightsId,
-        movieId,
-        declaredBy: input.userId,
-        ownerOrLicensor: input.rightsOwner,
-        licenseType: input.licenseType,
-        territoryMode: input.territories.length ? "ALLOW" : "WORLDWIDE",
-        territoriesJson: JSON.stringify(input.territories),
-        startsAt: input.rightsStart,
-        expiresAt: input.rightsEnd,
-        evidenceReference: input.evidenceReference,
-        declarationAcceptedAt: now,
-      }),
+    db.insert(movies).values({
+      id: movieId,
+      slug: input.slug,
+      canonicalTitle: input.title,
+      synopsis: input.synopsis,
+      shortDescription: input.synopsis.slice(0, 300),
+      uploaderId: input.userId,
+      state: "DRAFT",
+      visibility: "PRIVATE",
+    }),
+    db.insert(rightsRecords).values({
+      id: rightsId,
+      movieId,
+      declaredBy: input.userId,
+      ownerOrLicensor: input.rightsOwner,
+      licenseType: input.licenseType,
+      territoryMode: input.territories.length ? "ALLOW" : "WORLDWIDE",
+      territoriesJson: JSON.stringify(input.territories),
+      startsAt: input.rightsStart,
+      expiresAt: input.rightsEnd,
+      evidenceReference: input.evidenceReference,
+      declarationAcceptedAt: now,
+    }),
   ]);
   return { id: movieId, state: "DRAFT" as const };
 }
@@ -74,34 +70,30 @@ export async function createUpload(input: {
   const sessionId = crypto.randomUUID();
   const db = getDb();
   await db.batch([
-    db
-      .insert(movieAssets)
-      .values({
-        id: input.assetId,
-        movieId: input.movieId,
-        kind: input.kind,
-        storageKey: input.objectKey,
-        mimeType: input.contentType,
-        bytes: input.bytes,
-        status: "PENDING",
-      }),
-    db
-      .insert(uploadSessions)
-      .values({
-        id: sessionId,
-        movieId: input.movieId,
-        uploaderId: input.userId,
-        assetId: input.assetId,
-        providerUploadId: input.providerUploadId,
-        objectKey: input.objectKey,
-        filename: input.filename,
-        declaredMimeType: input.contentType,
-        declaredBytes: input.bytes,
-        partSizeBytes: input.partSizeBytes,
-        totalParts: input.totalParts,
-        status: "UPLOADING",
-        expiresAt: input.expiresAt,
-      }),
+    db.insert(movieAssets).values({
+      id: input.assetId,
+      movieId: input.movieId,
+      kind: input.kind,
+      storageKey: input.objectKey,
+      mimeType: input.contentType,
+      bytes: input.bytes,
+      status: "PENDING",
+    }),
+    db.insert(uploadSessions).values({
+      id: sessionId,
+      movieId: input.movieId,
+      uploaderId: input.userId,
+      assetId: input.assetId,
+      providerUploadId: input.providerUploadId,
+      objectKey: input.objectKey,
+      filename: input.filename,
+      declaredMimeType: input.contentType,
+      declaredBytes: input.bytes,
+      partSizeBytes: input.partSizeBytes,
+      totalParts: input.totalParts,
+      status: "UPLOADING",
+      expiresAt: input.expiresAt,
+    }),
     db
       .update(movies)
       .set({ state: "UPLOADING", updatedAt: new Date().toISOString() })
@@ -269,17 +261,79 @@ export async function retryJob(id: string) {
 }
 
 export async function getJob(id: string) {
-  const [row] = await getDb().select().from(transcodeJobs).where(eq(transcodeJobs.id, id)).limit(1);
+  const [row] = await getDb()
+    .select()
+    .from(transcodeJobs)
+    .where(eq(transcodeJobs.id, id))
+    .limit(1);
   return row ?? null;
 }
 
-export async function advanceJob(input: { id: string; state: "INSPECTING" | "TRANSCODING" | "PACKAGING" | "COMPLETED" | "FAILED"; providerJobId?: string; errorCode?: string; errorMessage?: string }) {
+export async function advanceJob(input: {
+  id: string;
+  state: "INSPECTING" | "TRANSCODING" | "PACKAGING" | "COMPLETED" | "FAILED";
+  providerJobId?: string;
+  errorCode?: string;
+  errorMessage?: string;
+}) {
   const now = new Date().toISOString();
-  await getDb().update(transcodeJobs).set({ state: input.state, providerJobId: input.providerJobId, errorCode: input.errorCode ?? null, errorMessage: input.errorMessage?.slice(0, 2000) ?? null, startedAt: input.state === "INSPECTING" ? now : undefined, completedAt: input.state === "COMPLETED" || input.state === "FAILED" ? now : undefined, updatedAt: now }).where(eq(transcodeJobs.id, input.id));
+  await getDb()
+    .update(transcodeJobs)
+    .set({
+      state: input.state,
+      providerJobId: input.providerJobId,
+      errorCode: input.errorCode ?? null,
+      errorMessage: input.errorMessage?.slice(0, 2000) ?? null,
+      startedAt: input.state === "INSPECTING" ? now : undefined,
+      completedAt:
+        input.state === "COMPLETED" || input.state === "FAILED"
+          ? now
+          : undefined,
+      updatedAt: now,
+    })
+    .where(eq(transcodeJobs.id, input.id));
 }
 
-export async function recordDerivedAssets(input: { jobId: string; movieId: string; assets: { kind: "HLS_MANIFEST" | "DASH_MANIFEST" | "THUMBNAIL" | "SUBTITLE" | "AUDIO"; storageKey: string; mimeType: string; bytes: number; language?: string }[] }) {
+export async function recordDerivedAssets(input: {
+  jobId: string;
+  movieId: string;
+  assets: {
+    kind: "HLS_MANIFEST" | "DASH_MANIFEST" | "THUMBNAIL" | "SUBTITLE" | "AUDIO";
+    storageKey: string;
+    mimeType: string;
+    bytes: number;
+    language?: string;
+  }[];
+}) {
   const db = getDb();
-  const writes = input.assets.map((asset) => db.insert(movieAssets).values({ id: crypto.randomUUID(), movieId: input.movieId, kind: asset.kind, storageKey: asset.storageKey, mimeType: asset.mimeType, bytes: asset.bytes, language: asset.language, status: "READY" as const }).onConflictDoNothing());
-  await db.batch([...writes, db.update(transcodeJobs).set({ state: "COMPLETED", completedAt: new Date().toISOString(), updatedAt: new Date().toISOString() }).where(eq(transcodeJobs.id, input.jobId)), db.update(movies).set({ state: "PENDING_REVIEW", updatedAt: new Date().toISOString() }).where(and(eq(movies.id, input.movieId), eq(movies.state, "PROCESSING")))]);
+  const writes = input.assets.map((asset) =>
+    db
+      .insert(movieAssets)
+      .values({
+        id: crypto.randomUUID(),
+        movieId: input.movieId,
+        kind: asset.kind,
+        storageKey: asset.storageKey,
+        mimeType: asset.mimeType,
+        bytes: asset.bytes,
+        language: asset.language,
+        status: "READY" as const,
+      })
+      .onConflictDoNothing(),
+  );
+  await Promise.all(writes);
+  await db.batch([
+    db
+      .update(transcodeJobs)
+      .set({
+        state: "COMPLETED",
+        completedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      })
+      .where(eq(transcodeJobs.id, input.jobId)),
+    db
+      .update(movies)
+      .set({ state: "PENDING_REVIEW", updatedAt: new Date().toISOString() })
+      .where(and(eq(movies.id, input.movieId), eq(movies.state, "PROCESSING"))),
+  ]);
 }

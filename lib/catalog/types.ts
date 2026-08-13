@@ -25,8 +25,18 @@ export type CatalogMovie = {
   evidenceReference: string;
   genres: string[];
   tags: string[];
-  people: { slug: string; name: string; creditType: "ACTOR" | "DIRECTOR" | "CREATOR"; roleName: string }[];
-  studios: { slug: string; name: string; relationship: "STUDIO" | "DISTRIBUTOR"; verified: boolean }[];
+  people: {
+    slug: string;
+    name: string;
+    creditType: "ACTOR" | "DIRECTOR" | "CREATOR";
+    roleName: string;
+  }[];
+  studios: {
+    slug: string;
+    name: string;
+    relationship: "STUDIO" | "DISTRIBUTOR";
+    verified: boolean;
+  }[];
 };
 
 export type CatalogCategory = {

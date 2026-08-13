@@ -264,9 +264,15 @@ export const collections = sqliteTable(
 export const moviePeople = sqliteTable(
   "movie_people",
   {
-    movieId: text("movie_id").notNull().references(() => movies.id, { onDelete: "cascade" }),
-    personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
-    creditType: text("credit_type", { enum: ["ACTOR", "DIRECTOR", "CREATOR"] }).notNull(),
+    movieId: text("movie_id")
+      .notNull()
+      .references(() => movies.id, { onDelete: "cascade" }),
+    personId: text("person_id")
+      .notNull()
+      .references(() => people.id, { onDelete: "cascade" }),
+    creditType: text("credit_type", {
+      enum: ["ACTOR", "DIRECTOR", "CREATOR"],
+    }).notNull(),
     roleName: text("role_name").notNull().default(""),
     billingOrder: integer("billing_order").notNull().default(0),
   },
@@ -279,12 +285,20 @@ export const moviePeople = sqliteTable(
 export const movieStudios = sqliteTable(
   "movie_studios",
   {
-    movieId: text("movie_id").notNull().references(() => movies.id, { onDelete: "cascade" }),
-    studioId: text("studio_id").notNull().references(() => studios.id, { onDelete: "cascade" }),
-    relationship: text("relationship", { enum: ["STUDIO", "DISTRIBUTOR"] }).notNull(),
+    movieId: text("movie_id")
+      .notNull()
+      .references(() => movies.id, { onDelete: "cascade" }),
+    studioId: text("studio_id")
+      .notNull()
+      .references(() => studios.id, { onDelete: "cascade" }),
+    relationship: text("relationship", {
+      enum: ["STUDIO", "DISTRIBUTOR"],
+    }).notNull(),
   },
   (table) => [
-    primaryKey({ columns: [table.movieId, table.studioId, table.relationship] }),
+    primaryKey({
+      columns: [table.movieId, table.studioId, table.relationship],
+    }),
     index("idx_movie_studios_studio").on(table.studioId),
   ],
 );
@@ -292,39 +306,70 @@ export const movieStudios = sqliteTable(
 export const movieGenres = sqliteTable(
   "movie_genres",
   {
-    movieId: text("movie_id").notNull().references(() => movies.id, { onDelete: "cascade" }),
-    genreId: text("genre_id").notNull().references(() => genres.id, { onDelete: "cascade" }),
+    movieId: text("movie_id")
+      .notNull()
+      .references(() => movies.id, { onDelete: "cascade" }),
+    genreId: text("genre_id")
+      .notNull()
+      .references(() => genres.id, { onDelete: "cascade" }),
   },
-  (table) => [primaryKey({ columns: [table.movieId, table.genreId] }), index("idx_movie_genres_genre").on(table.genreId)],
+  (table) => [
+    primaryKey({ columns: [table.movieId, table.genreId] }),
+    index("idx_movie_genres_genre").on(table.genreId),
+  ],
 );
 
 export const movieTags = sqliteTable(
   "movie_tags",
   {
-    movieId: text("movie_id").notNull().references(() => movies.id, { onDelete: "cascade" }),
-    tagId: text("tag_id").notNull().references(() => tags.id, { onDelete: "cascade" }),
+    movieId: text("movie_id")
+      .notNull()
+      .references(() => movies.id, { onDelete: "cascade" }),
+    tagId: text("tag_id")
+      .notNull()
+      .references(() => tags.id, { onDelete: "cascade" }),
   },
-  (table) => [primaryKey({ columns: [table.movieId, table.tagId] }), index("idx_movie_tags_tag").on(table.tagId)],
+  (table) => [
+    primaryKey({ columns: [table.movieId, table.tagId] }),
+    index("idx_movie_tags_tag").on(table.tagId),
+  ],
 );
 
 export const movieCategories = sqliteTable(
   "movie_categories",
   {
-    movieId: text("movie_id").notNull().references(() => movies.id, { onDelete: "cascade" }),
-    categoryId: text("category_id").notNull().references(() => categories.id, { onDelete: "cascade" }),
+    movieId: text("movie_id")
+      .notNull()
+      .references(() => movies.id, { onDelete: "cascade" }),
+    categoryId: text("category_id")
+      .notNull()
+      .references(() => categories.id, { onDelete: "cascade" }),
     sortOrder: integer("sort_order").notNull().default(0),
   },
-  (table) => [primaryKey({ columns: [table.movieId, table.categoryId] }), index("idx_movie_categories_category").on(table.categoryId, table.sortOrder)],
+  (table) => [
+    primaryKey({ columns: [table.movieId, table.categoryId] }),
+    index("idx_movie_categories_category").on(
+      table.categoryId,
+      table.sortOrder,
+    ),
+  ],
 );
 
 export const collectionMovies = sqliteTable(
   "collection_movies",
   {
-    collectionId: text("collection_id").notNull().references(() => collections.id, { onDelete: "cascade" }),
-    movieId: text("movie_id").notNull().references(() => movies.id, { onDelete: "cascade" }),
+    collectionId: text("collection_id")
+      .notNull()
+      .references(() => collections.id, { onDelete: "cascade" }),
+    movieId: text("movie_id")
+      .notNull()
+      .references(() => movies.id, { onDelete: "cascade" }),
     sortOrder: integer("sort_order").notNull().default(0),
   },
-  (table) => [primaryKey({ columns: [table.collectionId, table.movieId] }), index("idx_collection_movies_movie").on(table.movieId)],
+  (table) => [
+    primaryKey({ columns: [table.collectionId, table.movieId] }),
+    index("idx_collection_movies_movie").on(table.movieId),
+  ],
 );
 
 export const rightsRecords = sqliteTable(
@@ -416,7 +461,14 @@ export const uploadSessions = sqliteTable(
     partSizeBytes: integer("part_size_bytes").notNull(),
     totalParts: integer("total_parts").notNull(),
     status: text("status", {
-      enum: ["CREATED", "UPLOADING", "PAUSED", "COMPLETED", "ABORTED", "EXPIRED"],
+      enum: [
+        "CREATED",
+        "UPLOADING",
+        "PAUSED",
+        "COMPLETED",
+        "ABORTED",
+        "EXPIRED",
+      ],
     })
       .notNull()
       .default("CREATED"),
@@ -426,7 +478,10 @@ export const uploadSessions = sqliteTable(
   },
   (table) => [
     uniqueIndex("idx_upload_sessions_provider_id").on(table.providerUploadId),
-    index("idx_upload_sessions_owner_status").on(table.uploaderId, table.status),
+    index("idx_upload_sessions_owner_status").on(
+      table.uploaderId,
+      table.status,
+    ),
     index("idx_upload_sessions_movie_id").on(table.movieId),
   ],
 );
@@ -487,6 +542,89 @@ export const transcodeJobs = sqliteTable(
   (table) => [
     uniqueIndex("idx_transcode_jobs_idempotency").on(table.idempotencyKey),
     index("idx_transcode_jobs_queue").on(table.state, table.createdAt),
+  ],
+);
+
+export const watchProgress = sqliteTable(
+  "watch_progress",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    movieId: text("movie_id")
+      .notNull()
+      .references(() => movies.id, { onDelete: "cascade" }),
+    positionSeconds: integer("position_seconds").notNull().default(0),
+    durationSeconds: integer("duration_seconds").notNull().default(0),
+    completed: integer("completed", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    lastPlayedAt: text("last_played_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    ...timestamps,
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.movieId] }),
+    index("idx_watch_progress_user_recent").on(
+      table.userId,
+      table.lastPlayedAt,
+    ),
+  ],
+);
+
+export const playbackSessions = sqliteTable(
+  "playback_sessions",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    movieId: text("movie_id")
+      .notNull()
+      .references(() => movies.id, { onDelete: "cascade" }),
+    startupMs: integer("startup_ms"),
+    bufferingEvents: integer("buffering_events").notNull().default(0),
+    fatalErrorCode: text("fatal_error_code"),
+    startedAt: text("started_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    endedAt: text("ended_at"),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [
+    index("idx_playback_sessions_movie_started").on(
+      table.movieId,
+      table.startedAt,
+    ),
+    index("idx_playback_sessions_user_started").on(
+      table.userId,
+      table.startedAt,
+    ),
+  ],
+);
+
+export const playbackMarkers = sqliteTable(
+  "playback_markers",
+  {
+    id: text("id").primaryKey(),
+    movieId: text("movie_id")
+      .notNull()
+      .references(() => movies.id, { onDelete: "cascade" }),
+    kind: text("kind", {
+      enum: ["INTRO", "RECAP", "CREDITS"],
+    }).notNull(),
+    startSeconds: integer("start_seconds").notNull(),
+    endSeconds: integer("end_seconds").notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("idx_playback_markers_movie_kind").on(
+      table.movieId,
+      table.kind,
+    ),
   ],
 );
 

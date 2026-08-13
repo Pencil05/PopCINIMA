@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import type { Movie, Rail } from "../data/movies";
 import {
   Bookmark,
@@ -108,7 +109,7 @@ export function HomeExperience({ movies, rails }: HomeExperienceProps) {
             Home
           </a>
           <a href="#trending-title">Movies</a>
-          <a href="/movies">Catalog</a>
+          <Link href="/movies">Catalog</Link>
           <div className="nav-menu">
             <button
               type="button"
@@ -206,9 +207,12 @@ export function HomeExperience({ movies, rails }: HomeExperienceProps) {
               >
                 <Play size={18} fill="currentColor" /> Play
               </button>
-                <a className="button button-secondary" href={`/movies/${hero.id}`}>
-                  <Info size={18} /> More info
-                </a>
+              <a
+                className="button button-secondary"
+                href={`/movies/${hero.id}`}
+              >
+                <Info size={18} /> More info
+              </a>
               <button
                 type="button"
                 className="icon-button hero-save"

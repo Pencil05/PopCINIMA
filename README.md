@@ -4,6 +4,8 @@ PopMovie is a premium, rights-first platform for streaming licensed films and vi
 
 Phase 4 adds licensed submission drafts, recoverable direct multipart uploads to private R2 storage, upload-part receipts, asynchronous idempotent processing jobs, bounded retry, subtitle/audio upload intents, and a nine-step uploader studio. Processing completion advances content only to `PENDING_REVIEW`.
 
+Phase 5 adds a custom HLS player with adaptive Auto/manual quality, subtitle and audio selection, fullscreen, Picture-in-Picture, touch and keyboard controls, timeline previews, skip markers, resilient recovery, signed private media delivery, progress resume, and startup/buffering telemetry. A short original synthetic MP4 exercises the player for fictional seed entries; database-backed published movies use private derived HLS assets.
+
 Accounts with `catalog:manage` can use `/admin` to manage movies, people, studios, genres, tags, categories, and collections. Categories are stored in D1 and require no source-code change. Public movie queries independently enforce lifecycle, visibility, publication dates, expiry, and rights windows.
 
 ## Prerequisites
@@ -42,6 +44,7 @@ The Cloudflare development runtime provides local D1-compatible database and R2-
 - Media: private R2-compatible object storage behind `MediaStorage`
 - Authentication: external identity provider adapter, server-side sessions, and application-owned RBAC (implemented in Phase 2)
 - Processing: asynchronous, idempotent jobs behind `MediaProcessor`; local FFmpeg and managed providers are Phase 4 adapters
+- Playback: HLS.js with native-HLS fallback, short-lived user/movie/asset-scoped grants, and private derived-media delivery at the edge
 - Search: database-backed first implementation behind `SearchProvider`, replaceable without changing product code
 
 Detailed decisions, boundaries, model notes, and operational expectations are in [docs/architecture/PHASE-0-ARCHITECTURE.md](docs/architecture/PHASE-0-ARCHITECTURE.md).

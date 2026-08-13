@@ -15,8 +15,24 @@ type Job = {
   attempt: number;
   errorMessage: string | null;
 };
-type ApiData = { submissions?: Submission[]; jobs?: Job[]; submission?: { id: string }; upload?: { id: string; uploadId: string; partSizeBytes: number; totalParts: number }; url?: string; etag?: string; error?: string; details?: string[] };
-async function json(response: Response) { return (await response.json()) as ApiData; }
+type ApiData = {
+  submissions?: Submission[];
+  jobs?: Job[];
+  submission?: { id: string };
+  upload?: {
+    id: string;
+    uploadId: string;
+    partSizeBytes: number;
+    totalParts: number;
+  };
+  url?: string;
+  etag?: string;
+  error?: string;
+  details?: string[];
+};
+async function json(response: Response) {
+  return (await response.json()) as ApiData;
+}
 const steps = [
   "Basic information",
   "Metadata",
@@ -49,7 +65,8 @@ export function UploadStudio() {
     if (j.ok) setJobs((await json(j)).jobs ?? []);
   }
   useEffect(() => {
-    void refresh();
+    const timer = window.setTimeout(() => void refresh(), 0);
+    return () => window.clearTimeout(timer);
   }, []);
   async function createDraft(form: FormData) {
     setStatus("Saving licensed submission…");
@@ -101,7 +118,11 @@ export function UploadStudio() {
     });
     const sessionData = await json(sessionResponse);
     if (!sessionResponse.ok) {
-      setStatus(sessionData.details?.join(", ") ?? sessionData.error ?? "Upload session failed");
+      setStatus(
+        sessionData.details?.join(", ") ??
+          sessionData.error ??
+          "Upload session failed",
+      );
       return;
     }
     const uploadSession = sessionData.upload!;
@@ -171,7 +192,9 @@ export function UploadStudio() {
       body: JSON.stringify({ id }),
     });
     setStatus(
-      response.ok ? "Processing retry queued" : (await json(response)).error ?? "Retry failed",
+      response.ok
+        ? "Processing retry queued"
+        : ((await json(response)).error ?? "Retry failed"),
     );
     await refresh();
   }

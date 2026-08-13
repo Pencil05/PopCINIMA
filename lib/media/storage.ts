@@ -44,8 +44,13 @@ export class R2MediaStorage implements MediaStorage {
     );
     await upload.complete(input.parts);
   }
-  async createPlaybackUrl(_objectKey: string, _expiresInSeconds: number): Promise<URL> {
-    throw new Error("Playback URL issuance belongs to Phase 5");
+  async createPlaybackUrl(
+    objectKey: string,
+    expiresInSeconds: number,
+  ): Promise<URL> {
+    void objectKey;
+    void expiresInSeconds;
+    throw new Error("Playback grants require user, movie, and asset context");
   }
 }
 

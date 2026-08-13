@@ -14,7 +14,10 @@ export const publicationStates = [
 
 export type PublicationState = (typeof publicationStates)[number];
 
-const lifecycleTransitions: Record<PublicationState, readonly PublicationState[]> = {
+const lifecycleTransitions: Record<
+  PublicationState,
+  readonly PublicationState[]
+> = {
   DRAFT: ["UPLOADING", "PENDING_REVIEW", "ARCHIVED"],
   UPLOADING: ["PROCESSING", "DRAFT", "ARCHIVED"],
   PROCESSING: ["PENDING_REVIEW", "REJECTED", "ARCHIVED"],
@@ -46,7 +49,8 @@ export function validatePublication(input: {
   const errors: string[] = [];
   if (["APPROVED", "SCHEDULED", "PUBLISHED"].includes(input.state)) {
     if (!input.rightsStart) errors.push("RIGHTS_START_REQUIRED");
-    if (!input.evidenceReference?.trim()) errors.push("RIGHTS_EVIDENCE_REQUIRED");
+    if (!input.evidenceReference?.trim())
+      errors.push("RIGHTS_EVIDENCE_REQUIRED");
   }
   if (input.state === "PUBLISHED" && input.visibility === "PRIVATE") {
     errors.push("PUBLISHED_CONTENT_CANNOT_BE_PRIVATE");
@@ -54,7 +58,11 @@ export function validatePublication(input: {
   if (input.state === "SCHEDULED" && !input.publishedAt) {
     errors.push("PUBLISH_DATE_REQUIRED");
   }
-  if (input.rightsStart && input.rightsEnd && input.rightsEnd <= input.rightsStart) {
+  if (
+    input.rightsStart &&
+    input.rightsEnd &&
+    input.rightsEnd <= input.rightsStart
+  ) {
     errors.push("RIGHTS_END_MUST_FOLLOW_START");
   }
   return errors;
