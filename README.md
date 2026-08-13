@@ -1,6 +1,8 @@
 # PopMovie
 
-PopMovie is a premium, rights-first platform for streaming licensed films and videos. The repository currently contains the verified Phase 0 architecture and foundation.
+PopMovie is a premium, rights-first platform for streaming licensed films and videos. Phase 3 adds the normalized content catalog, public movie/person/studio pages, database-backed categories, rights-aware publication rules, and a protected catalog CMS.
+
+Accounts with `catalog:manage` can use `/admin` to manage movies, people, studios, genres, tags, categories, and collections. Categories are stored in D1 and require no source-code change. Public movie queries independently enforce lifecycle, visibility, publication dates, expiry, and rights windows.
 
 ## Prerequisites
 

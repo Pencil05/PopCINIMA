@@ -108,6 +108,7 @@ export function HomeExperience({ movies, rails }: HomeExperienceProps) {
             Home
           </a>
           <a href="#trending-title">Movies</a>
+          <a href="/movies">Catalog</a>
           <div className="nav-menu">
             <button
               type="button"
@@ -205,13 +206,9 @@ export function HomeExperience({ movies, rails }: HomeExperienceProps) {
               >
                 <Play size={18} fill="currentColor" /> Play
               </button>
-              <button
-                type="button"
-                className="button button-secondary"
-                onClick={() => setSelectedMovie(hero)}
-              >
-                <Info size={18} /> More info
-              </button>
+                <a className="button button-secondary" href={`/movies/${hero.id}`}>
+                  <Info size={18} /> More info
+                </a>
               <button
                 type="button"
                 className="icon-button hero-save"

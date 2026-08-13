@@ -57,9 +57,9 @@ export function AccountShell({
                 <Check size={17} /> Moderation
               </a>
             ) : null}
-            {user.permissions.includes("users:manage") ? (
+            {user.permissions.includes("catalog:manage") ? (
               <a href="/admin">
-                <Clock3 size={17} /> Administration
+                <Clock3 size={17} /> Catalog CMS
               </a>
             ) : null}
           </nav>

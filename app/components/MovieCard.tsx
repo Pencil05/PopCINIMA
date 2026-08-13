@@ -59,6 +59,7 @@ export function MovieCard({
         </div>
         <p>{movie.genres.join(" · ")}</p>
         <div className="movie-card-actions">
+          <a className="card-action" href={`/movies/${movie.id}`} aria-label={`Open the full page for ${movie.title}`}><Info size={17} /></a>
           <button
             type="button"
             className="card-action"

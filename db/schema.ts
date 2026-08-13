@@ -124,6 +124,10 @@ export const movies = sqliteTable(
     runtimeSeconds: integer("runtime_seconds"),
     contentRating: text("content_rating"),
     originalLanguage: text("original_language"),
+    posterUrl: text("poster_url"),
+    backdropUrl: text("backdrop_url"),
+    logoUrl: text("logo_url"),
+    trailerUrl: text("trailer_url"),
     uploaderId: text("uploader_id")
       .notNull()
       .references(() => users.id),
@@ -161,6 +165,166 @@ export const movies = sqliteTable(
     ),
     index("idx_movies_uploader_id").on(table.uploaderId),
   ],
+);
+
+export const people = sqliteTable(
+  "people",
+  {
+    id: text("id").primaryKey(),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    biography: text("biography").notNull().default(""),
+    portraitUrl: text("portrait_url"),
+    birthDate: text("birth_date"),
+    countryCode: text("country_code"),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("idx_people_slug").on(table.slug),
+    index("idx_people_name").on(table.name),
+  ],
+);
+
+export const studios = sqliteTable(
+  "studios",
+  {
+    id: text("id").primaryKey(),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    logoUrl: text("logo_url"),
+    websiteUrl: text("website_url"),
+    verified: integer("verified", { mode: "boolean" }).notNull().default(false),
+    ...timestamps,
+  },
+  (table) => [uniqueIndex("idx_studios_slug").on(table.slug)],
+);
+
+export const genres = sqliteTable("genres", {
+  id: text("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  description: text("description").notNull().default(""),
+  ...timestamps,
+});
+
+export const tags = sqliteTable("tags", {
+  id: text("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  ...timestamps,
+});
+
+export const categories = sqliteTable(
+  "categories",
+  {
+    id: text("id").primaryKey(),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    artworkUrl: text("artwork_url"),
+    displayStyle: text("display_style", { enum: ["RAIL", "GRID", "FEATURE"] })
+      .notNull()
+      .default("RAIL"),
+    visibility: text("visibility", { enum: ["PUBLIC", "PRIVATE"] })
+      .notNull()
+      .default("PRIVATE"),
+    membershipMode: text("membership_mode", { enum: ["MANUAL", "RULE"] })
+      .notNull()
+      .default("MANUAL"),
+    ruleJson: text("rule_json"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    startsAt: text("starts_at"),
+    endsAt: text("ends_at"),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("idx_categories_slug").on(table.slug),
+    index("idx_categories_public_order").on(table.visibility, table.sortOrder),
+  ],
+);
+
+export const collections = sqliteTable(
+  "collections",
+  {
+    id: text("id").primaryKey(),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    artworkUrl: text("artwork_url"),
+    visibility: text("visibility", { enum: ["PUBLIC", "PRIVATE"] })
+      .notNull()
+      .default("PRIVATE"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    ...timestamps,
+  },
+  (table) => [uniqueIndex("idx_collections_slug").on(table.slug)],
+);
+
+export const moviePeople = sqliteTable(
+  "movie_people",
+  {
+    movieId: text("movie_id").notNull().references(() => movies.id, { onDelete: "cascade" }),
+    personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+    creditType: text("credit_type", { enum: ["ACTOR", "DIRECTOR", "CREATOR"] }).notNull(),
+    roleName: text("role_name").notNull().default(""),
+    billingOrder: integer("billing_order").notNull().default(0),
+  },
+  (table) => [
+    primaryKey({ columns: [table.movieId, table.personId, table.creditType] }),
+    index("idx_movie_people_person").on(table.personId, table.creditType),
+  ],
+);
+
+export const movieStudios = sqliteTable(
+  "movie_studios",
+  {
+    movieId: text("movie_id").notNull().references(() => movies.id, { onDelete: "cascade" }),
+    studioId: text("studio_id").notNull().references(() => studios.id, { onDelete: "cascade" }),
+    relationship: text("relationship", { enum: ["STUDIO", "DISTRIBUTOR"] }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.movieId, table.studioId, table.relationship] }),
+    index("idx_movie_studios_studio").on(table.studioId),
+  ],
+);
+
+export const movieGenres = sqliteTable(
+  "movie_genres",
+  {
+    movieId: text("movie_id").notNull().references(() => movies.id, { onDelete: "cascade" }),
+    genreId: text("genre_id").notNull().references(() => genres.id, { onDelete: "cascade" }),
+  },
+  (table) => [primaryKey({ columns: [table.movieId, table.genreId] }), index("idx_movie_genres_genre").on(table.genreId)],
+);
+
+export const movieTags = sqliteTable(
+  "movie_tags",
+  {
+    movieId: text("movie_id").notNull().references(() => movies.id, { onDelete: "cascade" }),
+    tagId: text("tag_id").notNull().references(() => tags.id, { onDelete: "cascade" }),
+  },
+  (table) => [primaryKey({ columns: [table.movieId, table.tagId] }), index("idx_movie_tags_tag").on(table.tagId)],
+);
+
+export const movieCategories = sqliteTable(
+  "movie_categories",
+  {
+    movieId: text("movie_id").notNull().references(() => movies.id, { onDelete: "cascade" }),
+    categoryId: text("category_id").notNull().references(() => categories.id, { onDelete: "cascade" }),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.movieId, table.categoryId] }), index("idx_movie_categories_category").on(table.categoryId, table.sortOrder)],
+);
+
+export const collectionMovies = sqliteTable(
+  "collection_movies",
+  {
+    collectionId: text("collection_id").notNull().references(() => collections.id, { onDelete: "cascade" }),
+    movieId: text("movie_id").notNull().references(() => movies.id, { onDelete: "cascade" }),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.collectionId, table.movieId] }), index("idx_collection_movies_movie").on(table.movieId)],
 );
 
 export const rightsRecords = sqliteTable(
