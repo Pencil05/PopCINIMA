@@ -33,6 +33,7 @@ type Playback = {
   markers: { kind: string; startSeconds: number; endSeconds: number }[];
   progress: { positionSeconds: number; completed: boolean };
   sessionId: string;
+  expiresAt: string;
   demonstration?: boolean;
 };
 function time(value: number) {
@@ -49,6 +50,9 @@ export function CinematicPlayer({ slug }: { slug: string }) {
   const lastPersist = useRef({ seconds: 0, at: Date.now() });
   const startupAt = useRef(performance.now());
   const buffering = useRef(0);
+  const refreshTimer = useRef<number | null>(null);
+  const refreshInFlight = useRef(false);
+  const resumeAt = useRef<number | null>(null);
   const [data, setData] = useState<Playback | null>(null);
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
@@ -106,22 +110,55 @@ export function CinematicPlayer({ slug }: { slug: string }) {
     },
     [data, slug],
   );
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    const response = await fetch(`/api/playback/${encodeURIComponent(slug)}`);
-    const next = (await response.json()) as Playback & { error?: string };
-    if (!response.ok) {
-      setError(next.error ?? "Playback is unavailable");
-      setLoading(false);
-      return;
-    }
-    setData(next);
-  }, [slug]);
+  const load = useCallback(
+    async (renew = false) => {
+      if (renew && refreshInFlight.current) return false;
+      if (renew) {
+        refreshInFlight.current = true;
+        resumeAt.current = videoRef.current?.currentTime ?? null;
+      }
+      setLoading(true);
+      if (!renew) setError("");
+      try {
+        const response = await fetch(
+          `/api/playback/${encodeURIComponent(slug)}`,
+          {
+            cache: "no-store",
+          },
+        );
+        const next = (await response.json()) as Playback & { error?: string };
+        if (!response.ok) {
+          setError(next.error ?? "Playback is unavailable");
+          return false;
+        }
+        setData(next);
+        return true;
+      } catch {
+        setError("Could not refresh playback authorization.");
+        return false;
+      } finally {
+        refreshInFlight.current = false;
+        setLoading(false);
+      }
+    },
+    [slug],
+  );
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), 0);
     return () => window.clearTimeout(timer);
   }, [load]);
+  useEffect(() => {
+    if (!data?.expiresAt) return;
+    const delay = Math.max(
+      1_000,
+      new Date(data.expiresAt).getTime() - Date.now() - 60_000,
+    );
+    refreshTimer.current = window.setTimeout(() => void load(true), delay);
+    return () => {
+      if (refreshTimer.current) window.clearTimeout(refreshTimer.current);
+    };
+  }, [data?.expiresAt, load]);
+
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !data) return;
@@ -147,8 +184,10 @@ export function CinematicPlayer({ slug }: { slug: string }) {
       );
       hls.on(Hls.Events.ERROR, (_event, detail) => {
         if (!detail.fatal) return;
-        if (detail.type === Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad();
-        else if (detail.type === Hls.ErrorTypes.MEDIA_ERROR)
+        if (detail.type === Hls.ErrorTypes.NETWORK_ERROR) {
+          if (!refreshInFlight.current) void load(true);
+          else hls.startLoad();
+        } else if (detail.type === Hls.ErrorTypes.MEDIA_ERROR)
           hls.recoverMediaError();
         else {
           setError("The stream could not recover.");

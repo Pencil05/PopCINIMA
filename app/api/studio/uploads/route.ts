@@ -6,15 +6,14 @@ import {
   validateUploadIntent,
   type UploadIntent,
 } from "@/domain/media-ingestion";
-import {
-  rateLimitPolicies,
-  uploadQuotaAvailable,
-} from "@/domain/production-readiness";
+import { rateLimitPolicies } from "@/domain/production-readiness";
 import { R2MediaStorage } from "@/lib/media/storage";
 import {
+  confirmUploadQuotaReservation,
   createUpload,
   getOwnedMovie,
-  getUploaderQuotaUsage,
+  releaseUploadQuotaReservation,
+  reserveUploadQuota,
 } from "@/lib/media/repository";
 import {
   enforceRateLimit,
@@ -24,7 +23,6 @@ import {
 } from "@/lib/security/request";
 
 export const dynamic = "force-dynamic";
-
 export async function POST(request: Request) {
   const auth = await authorizeRequest("upload:create", {
     action: "studio.upload.create",
@@ -45,11 +43,11 @@ export async function POST(request: Request) {
       return Response.json({ error: error.code }, { status: error.status });
     throw error;
   }
-  const movieId = String(body.movieId ?? "");
-  const intent = String(body.intent ?? "") as UploadIntent;
-  const filename = String(body.filename ?? "");
-  const contentType = String(body.contentType ?? "");
-  const bytes = Number(body.bytes);
+  const movieId = String(body.movieId ?? ""),
+    intent = String(body.intent ?? "") as UploadIntent,
+    filename = String(body.filename ?? ""),
+    contentType = String(body.contentType ?? ""),
+    bytes = Number(body.bytes);
   const movie = await getOwnedMovie(movieId, auth.user.id);
   if (!movie) return Response.json({ error: "NOT_FOUND" }, { status: 404 });
   if (!["DRAFT", "UPLOADING"].includes(movie.state))
@@ -60,8 +58,13 @@ export async function POST(request: Request) {
       { error: "INVALID_UPLOAD", details: errors },
       { status: 400 },
     );
-  const usage = await getUploaderQuotaUsage(auth.user.id);
-  if (!uploadQuotaAvailable({ ...usage, requestedBytes: bytes }))
+  const expiresAt = new Date(Date.now() + 86400000).toISOString();
+  const reservationId = await reserveUploadQuota({
+    userId: auth.user.id,
+    bytes,
+    expiresAt,
+  });
+  if (!reservationId)
     return Response.json(
       {
         error: "UPLOAD_QUOTA_EXCEEDED",
@@ -69,53 +72,57 @@ export async function POST(request: Request) {
       },
       { status: 429, headers: { "retry-after": "3600" } },
     );
-  const assetId = crypto.randomUUID();
-  const extension = filename.split(".").pop() ?? "bin";
-  const objectKey = safeMediaObjectKey({
-    userId: auth.user.id,
-    movieId,
-    assetId,
-    extension,
-  });
-  const plan = calculateMultipartPlan(bytes);
-  const storage = new R2MediaStorage();
-  const provider = await storage.createMultipartUpload({
-    objectKey,
-    contentType,
-    bytes,
-  });
-  const expiresAt = new Date(Date.now() + 86400000).toISOString();
-  const session = await createUpload({
-    movieId,
-    userId: auth.user.id,
-    filename,
-    contentType,
-    bytes,
-    objectKey,
-    providerUploadId: provider.uploadId,
-    ...plan,
-    expiresAt,
-    kind: intent,
-    assetId,
-  });
-  await recordAudit({
-    actorId: auth.user.id,
-    action: "studio.upload.create",
-    targetType: "upload_session",
-    targetId: session.id,
-    outcome: "SUCCESS",
-    metadata: { movieId, bytes, totalParts: plan.totalParts },
-  });
-  return Response.json(
-    {
-      upload: {
-        id: session.id,
-        uploadId: provider.uploadId,
-        partSizeBytes: plan.partSizeBytes,
-        totalParts: plan.totalParts,
-        expiresAt,
+  const assetId = crypto.randomUUID(),
+    extension = filename.split(".").pop() ?? "bin",
+    objectKey = safeMediaObjectKey({
+      userId: auth.user.id,
+      movieId,
+      assetId,
+      extension,
+    }),
+    plan = calculateMultipartPlan(bytes);
+  try {
+    const provider = await new R2MediaStorage().createMultipartUpload({
+      objectKey,
+      contentType,
+      bytes,
+    });
+    const session = await createUpload({
+      movieId,
+      userId: auth.user.id,
+      filename,
+      contentType,
+      bytes,
+      objectKey,
+      providerUploadId: provider.uploadId,
+      ...plan,
+      expiresAt,
+      kind: intent,
+      assetId,
+    });
+    await confirmUploadQuotaReservation(reservationId);
+    await recordAudit({
+      actorId: auth.user.id,
+      action: "studio.upload.create",
+      targetType: "upload_session",
+      targetId: session.id,
+      outcome: "SUCCESS",
+      metadata: { movieId, bytes, totalParts: plan.totalParts },
+    });
+    return Response.json(
+      {
+        upload: {
+          id: session.id,
+          uploadId: provider.uploadId,
+          partSizeBytes: plan.partSizeBytes,
+          totalParts: plan.totalParts,
+          expiresAt,
+        },
       },
-    },
-    { status: 201 },
-  );
+      { status: 201 },
+    );
+  } catch (error) {
+    await releaseUploadQuotaReservation(reservationId);
+    throw error;
+  }
 }

@@ -97,7 +97,17 @@ export async function getDeliverablePlacement(
     )
     .innerJoin(adCreatives, eq(adCreatives.campaignId, sponsorCampaigns.id))
     .innerJoin(sponsors, eq(sponsors.id, sponsorCampaigns.sponsorId))
-    .where(and(eq(adPlacements.key, key), eq(adCreatives.status, "ACTIVE")))
+    .where(
+      and(
+        eq(adPlacements.key, key),
+        eq(adPlacements.enabled, true),
+        eq(adCreatives.status, "ACTIVE"),
+        eq(sponsorCampaigns.status, "ACTIVE"),
+        eq(sponsors.status, "ACTIVE"),
+        lte(sponsorCampaigns.startsAt, now.toISOString()),
+        gte(sponsorCampaigns.endsAt, now.toISOString()),
+      ),
+    )
     .orderBy(desc(sponsorCampaigns.priority))
     .limit(1);
   if (

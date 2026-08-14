@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { CatalogGrid } from "@/app/components/CatalogGrid";
 import { CatalogHeader } from "@/app/components/CatalogHeader";
 import { catalogRepository } from "@/lib/catalog/repository";
-import { listPublicDynamicCategories } from "@/lib/catalog/admin-repository";
+import { findPublicCategory } from "@/lib/catalog/memberships";
 export const dynamic = "force-dynamic";
 export default async function CategoryPage({
   params,
@@ -13,27 +13,28 @@ export default async function CategoryPage({
   const category = catalogRepository
     .publicCategories()
     .find((item) => item.slug === slug);
-  const managed = (await listPublicDynamicCategories()).find(
-    (item) => item.slug === slug,
-  );
+  const managed = await findPublicCategory(slug);
   if (!category && !managed) notFound();
   return (
     <main className="catalog-page">
       <CatalogHeader />
       <section className="category-hero">
         <p className="eyebrow">Curated by PopMovie</p>
-        <h1>{category?.name ?? managed?.name}</h1>
-        <p>{category?.description ?? managed?.description}</p>
+        <h1>{category?.name ?? managed?.category.name}</h1>
+        <p>{category?.description ?? managed?.category.description}</p>
       </section>
       <section className="catalog-section">
         <div className="catalog-section-heading">
           <div>
             <p className="eyebrow">Inside this collection</p>
-            <h2>{category?.movies.length ?? 0} handpicked stories</h2>
+            <h2>
+              {(managed?.movies ?? category?.movies ?? []).length} handpicked
+              stories
+            </h2>
           </div>
         </div>
-        {category?.movies.length ? (
-          <CatalogGrid movies={category.movies} />
+        {(managed?.movies ?? category?.movies ?? []).length ? (
+          <CatalogGrid movies={managed?.movies ?? category?.movies ?? []} />
         ) : (
           <div className="discovery-empty">
             <strong>The curtain rises soon</strong>

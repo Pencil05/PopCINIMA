@@ -1,10 +1,12 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, lte, or, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
+  mediaProcessingLogs,
   movieAssets,
   movies,
   rightsRecords,
   transcodeJobs,
+  uploadQuotaReservations,
   uploadParts,
   uploadSessions,
 } from "@/db/schema";
@@ -123,6 +125,38 @@ export async function getUploaderQuotaUsage(userId: string) {
   };
 }
 
+export async function reserveUploadQuota(input: {
+  userId: string;
+  bytes: number;
+  expiresAt: string;
+}) {
+  const id = crypto.randomUUID();
+  // A single conditional INSERT prevents concurrent requests from oversubscribing one uploader.
+  const result = await getDb().run(sql`
+    INSERT INTO upload_quota_reservations (id, uploader_id, bytes, status, expires_at)
+    SELECT ${id}, ${input.userId}, ${input.bytes}, 'RESERVED', ${input.expiresAt}
+    WHERE
+      (SELECT count(*) FROM upload_quota_reservations WHERE uploader_id = ${input.userId} AND status IN ('RESERVED','CONFIRMED') AND expires_at > CURRENT_TIMESTAMP) < 10
+      AND
+      (SELECT coalesce(sum(bytes), 0) FROM upload_quota_reservations WHERE uploader_id = ${input.userId} AND status IN ('RESERVED','CONFIRMED') AND expires_at > CURRENT_TIMESTAMP) + ${input.bytes} <= ${100 * 1024 * 1024 * 1024}
+  `);
+  if (!result.meta.changes) return null;
+  return id;
+}
+
+export async function confirmUploadQuotaReservation(id: string) {
+  await getDb()
+    .update(uploadQuotaReservations)
+    .set({ status: "CONFIRMED", updatedAt: new Date().toISOString() })
+    .where(eq(uploadQuotaReservations.id, id));
+}
+
+export async function releaseUploadQuotaReservation(id: string) {
+  await getDb()
+    .update(uploadQuotaReservations)
+    .set({ status: "RELEASED", updatedAt: new Date().toISOString() })
+    .where(eq(uploadQuotaReservations.id, id));
+}
 export async function getOwnedUpload(id: string, userId: string) {
   const [row] = await getDb()
     .select()
@@ -205,7 +239,7 @@ export async function completeUpload(input: {
       .where(eq(uploadSessions.id, input.sessionId)),
     db
       .update(movieAssets)
-      .set({ status: "READY", updatedAt: now })
+      .set({ status: "QUARANTINED", updatedAt: now })
       .where(eq(movieAssets.id, input.assetId)),
     db
       .update(movies)
@@ -355,4 +389,131 @@ export async function recordDerivedAssets(input: {
       .set({ state: "PENDING_REVIEW", updatedAt: new Date().toISOString() })
       .where(and(eq(movies.id, input.movieId), eq(movies.state, "PROCESSING"))),
   ]);
+}
+
+export async function logMediaJob(input: {
+  jobId: string;
+  level: "INFO" | "WARN" | "ERROR";
+  event: string;
+  details?: Record<string, unknown>;
+}) {
+  await getDb()
+    .insert(mediaProcessingLogs)
+    .values({
+      id: crypto.randomUUID(),
+      jobId: input.jobId,
+      level: input.level,
+      event: input.event,
+      detailsJson: JSON.stringify(input.details ?? {}),
+    });
+}
+
+/** Claims a queued or expired lease using a conditional update so workers cannot share a job. */
+export async function claimNextMediaJob(workerId: string, leaseSeconds = 300) {
+  const db = getDb();
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const [candidate] = await db
+    .select()
+    .from(transcodeJobs)
+    .where(
+      or(
+        eq(transcodeJobs.state, "QUEUED"),
+        and(
+          eq(transcodeJobs.state, "INSPECTING"),
+          lte(transcodeJobs.leaseExpiresAt, nowIso),
+        ),
+        and(
+          eq(transcodeJobs.state, "TRANSCODING"),
+          lte(transcodeJobs.leaseExpiresAt, nowIso),
+        ),
+      ),
+    )
+    .orderBy(transcodeJobs.createdAt)
+    .limit(1);
+  if (!candidate || candidate.attempt >= candidate.maxAttempts) return null;
+  const leaseExpiresAt = new Date(
+    now.getTime() + leaseSeconds * 1000,
+  ).toISOString();
+  const result = await db
+    .update(transcodeJobs)
+    .set({
+      state: "INSPECTING",
+      leaseOwner: workerId,
+      leaseExpiresAt,
+      lastHeartbeatAt: nowIso,
+      attempt: candidate.attempt + 1,
+      startedAt: candidate.startedAt ?? nowIso,
+      updatedAt: nowIso,
+    })
+    .where(
+      and(
+        eq(transcodeJobs.id, candidate.id),
+        eq(transcodeJobs.state, candidate.state),
+      ),
+    )
+    .returning();
+  const job = result[0];
+  if (!job) return null;
+  await logMediaJob({
+    jobId: job.id,
+    level: "INFO",
+    event: "job.claimed",
+    details: { workerId, attempt: job.attempt, leaseExpiresAt },
+  });
+  return job;
+}
+
+export async function heartbeatMediaJob(
+  jobId: string,
+  workerId: string,
+  leaseSeconds = 300,
+) {
+  const now = new Date();
+  const leaseExpiresAt = new Date(
+    now.getTime() + leaseSeconds * 1000,
+  ).toISOString();
+  await getDb()
+    .update(transcodeJobs)
+    .set({
+      leaseExpiresAt,
+      lastHeartbeatAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    })
+    .where(
+      and(eq(transcodeJobs.id, jobId), eq(transcodeJobs.leaseOwner, workerId)),
+    );
+}
+
+export async function failMediaJob(
+  jobId: string,
+  workerId: string,
+  code: string,
+  message: string,
+) {
+  const [job] = await getDb()
+    .select()
+    .from(transcodeJobs)
+    .where(eq(transcodeJobs.id, jobId))
+    .limit(1);
+  if (!job || job.leaseOwner !== workerId) return;
+  const terminal = job.attempt >= job.maxAttempts;
+  await getDb()
+    .update(transcodeJobs)
+    .set({
+      state: terminal ? "FAILED" : "QUEUED",
+      errorCode: code,
+      errorMessage: message.slice(0, 2000),
+      leaseOwner: null,
+      leaseExpiresAt: null,
+      completedAt: terminal ? new Date().toISOString() : null,
+      updatedAt: new Date().toISOString(),
+    })
+    .where(eq(transcodeJobs.id, jobId));
+  await logMediaJob({
+    jobId,
+    level: "ERROR",
+    event: terminal ? "job.failed" : "job.retry_scheduled",
+    details: { code, message },
+  });
 }

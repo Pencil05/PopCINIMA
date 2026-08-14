@@ -57,6 +57,7 @@ export async function POST(request: Request) {
   return Response.json({
     completed: true,
     movieState: "PROCESSING",
+    sourceStatus: "QUARANTINED",
     jobId: result.jobId,
   });
 }

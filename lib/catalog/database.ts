@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import {
   isPubliclyVisible,
   isTerritoryAllowed,
@@ -16,25 +16,35 @@ export async function listDatabasePublishedMovies(
     .select({ movie: movies, rights: rightsRecords })
     .from(movies)
     .innerJoin(rightsRecords, eq(rightsRecords.movieId, movies.id))
-    .where(and(eq(movies.state, "PUBLISHED"), eq(movies.visibility, "PUBLIC")))
-    .limit(100);
+    .where(
+      and(
+        eq(movies.state, "PUBLISHED"),
+        eq(movies.visibility, "PUBLIC"),
+        sql`(${movies.publishedAt} IS NULL OR ${movies.publishedAt} <= CURRENT_TIMESTAMP)`,
+        sql`(${movies.expiresAt} IS NULL OR ${movies.expiresAt} > CURRENT_TIMESTAMP)`,
+        sql`${rightsRecords.startsAt} <= CURRENT_TIMESTAMP`,
+        sql`(${rightsRecords.expiresAt} IS NULL OR ${rightsRecords.expiresAt} > CURRENT_TIMESTAMP)`,
+      ),
+    )
+    .orderBy(asc(movies.canonicalTitle));
   return rows
-    .filter(
-      ({ movie, rights }) =>
-        isPubliclyVisible({
-          state: movie.state,
-          visibility: movie.visibility,
-          publishedAt: movie.publishedAt ? new Date(movie.publishedAt) : null,
-          expiresAt: movie.expiresAt ? new Date(movie.expiresAt) : null,
-          rightsStart: new Date(rights.startsAt),
-          rightsEnd: rights.expiresAt ? new Date(rights.expiresAt) : null,
-          now,
-        }) &&
-        isTerritoryAllowed({
-          mode: rights.territoryMode,
-          territories: parseTerritories(rights.territoriesJson),
-          countryCode,
-        }),
+    .filter(({ rights }) =>
+      isTerritoryAllowed({
+        mode: rights.territoryMode,
+        territories: parseTerritories(rights.territoriesJson),
+        countryCode,
+      }),
+    )
+    .filter(({ movie, rights }) =>
+      isPubliclyVisible({
+        state: movie.state,
+        visibility: movie.visibility,
+        publishedAt: movie.publishedAt ? new Date(movie.publishedAt) : null,
+        expiresAt: movie.expiresAt ? new Date(movie.expiresAt) : null,
+        rightsStart: new Date(rights.startsAt),
+        rightsEnd: rights.expiresAt ? new Date(rights.expiresAt) : null,
+        now,
+      }),
     )
     .map(({ movie, rights }) => ({
       id: movie.id,
@@ -64,6 +74,10 @@ export async function listDatabasePublishedMovies(
       people: [],
       studios: [],
     }));
+}
+
+export async function listManagedMovieSlugs() {
+  return getDb().select({ slug: movies.slug }).from(movies);
 }
 
 export async function findDatabasePublishedMovie(

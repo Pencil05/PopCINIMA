@@ -345,11 +345,17 @@ export const movieCategories = sqliteTable(
       .notNull()
       .references(() => categories.id, { onDelete: "cascade" }),
     sortOrder: integer("sort_order").notNull().default(0),
+    status: text("status", { enum: ["DRAFT", "PUBLISHED"] })
+      .notNull()
+      .default("DRAFT"),
+    startsAt: text("starts_at"),
+    endsAt: text("ends_at"),
   },
   (table) => [
     primaryKey({ columns: [table.movieId, table.categoryId] }),
     index("idx_movie_categories_category").on(
       table.categoryId,
+      table.status,
       table.sortOrder,
     ),
   ],
@@ -365,10 +371,20 @@ export const collectionMovies = sqliteTable(
       .notNull()
       .references(() => movies.id, { onDelete: "cascade" }),
     sortOrder: integer("sort_order").notNull().default(0),
+    status: text("status", { enum: ["DRAFT", "PUBLISHED"] })
+      .notNull()
+      .default("DRAFT"),
+    startsAt: text("starts_at"),
+    endsAt: text("ends_at"),
   },
   (table) => [
     primaryKey({ columns: [table.collectionId, table.movieId] }),
     index("idx_collection_movies_movie").on(table.movieId),
+    index("idx_collection_movies_public").on(
+      table.collectionId,
+      table.status,
+      table.sortOrder,
+    ),
   ],
 );
 
@@ -393,6 +409,7 @@ export const rightsRecords = sqliteTable(
     evidenceReference: text("evidence_reference").notNull(),
     declarationAcceptedAt: text("declaration_accepted_at").notNull(),
     moderationNotes: text("moderation_notes").notNull().default(""),
+    version: integer("version").notNull().default(1),
     ...timestamps,
   },
   (table) => [
@@ -532,7 +549,11 @@ export const transcodeJobs = sqliteTable(
       .notNull()
       .default("QUEUED"),
     attempt: integer("attempt").notNull().default(0),
+    maxAttempts: integer("max_attempts").notNull().default(3),
     idempotencyKey: text("idempotency_key").notNull(),
+    leaseOwner: text("lease_owner"),
+    leaseExpiresAt: text("lease_expires_at"),
+    lastHeartbeatAt: text("last_heartbeat_at"),
     errorCode: text("error_code"),
     errorMessage: text("error_message"),
     startedAt: text("started_at"),
@@ -542,6 +563,46 @@ export const transcodeJobs = sqliteTable(
   (table) => [
     uniqueIndex("idx_transcode_jobs_idempotency").on(table.idempotencyKey),
     index("idx_transcode_jobs_queue").on(table.state, table.createdAt),
+    index("idx_transcode_jobs_lease").on(table.state, table.leaseExpiresAt),
+  ],
+);
+
+export const mediaProcessingLogs = sqliteTable(
+  "media_processing_logs",
+  {
+    id: text("id").primaryKey(),
+    jobId: text("job_id")
+      .notNull()
+      .references(() => transcodeJobs.id, { onDelete: "cascade" }),
+    level: text("level", { enum: ["INFO", "WARN", "ERROR"] }).notNull(),
+    event: text("event").notNull(),
+    detailsJson: text("details_json").notNull().default("{}"),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [
+    index("idx_media_logs_job_time").on(table.jobId, table.createdAt),
+  ],
+);
+
+export const uploadQuotaReservations = sqliteTable(
+  "upload_quota_reservations",
+  {
+    id: text("id").primaryKey(),
+    uploaderId: text("uploader_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    bytes: integer("bytes").notNull(),
+    status: text("status", { enum: ["RESERVED", "CONFIRMED", "RELEASED"] })
+      .notNull()
+      .default("RESERVED"),
+    expiresAt: text("expires_at").notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    index("idx_upload_quota_owner_status").on(table.uploaderId, table.status),
+    index("idx_upload_quota_expiry").on(table.expiresAt),
   ],
 );
 

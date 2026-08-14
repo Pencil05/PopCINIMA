@@ -3,8 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CatalogGrid } from "@/app/components/CatalogGrid";
 import { CatalogHeader } from "@/app/components/CatalogHeader";
-import { catalogRepository } from "@/lib/catalog/repository";
-import { findDatabasePublishedMovie } from "@/lib/catalog/database";
+import { findUnifiedMovie, listUnifiedMovies } from "@/lib/discovery/catalog";
 import { WatchlistButton } from "@/app/components/WatchlistButton";
 import { SponsorPlacement } from "@/app/components/SponsorPlacement";
 import { ReportButton } from "@/app/components/ReportButton";
@@ -17,9 +16,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const slug = (await params).slug;
-  const movie =
-    (await findDatabasePublishedMovie(slug)) ??
-    catalogRepository.findPublishedMovie(slug);
+  const movie = await findUnifiedMovie(slug);
   return movie
     ? { title: movie.title, description: movie.shortDescription }
     : { title: "Movie not found" };
@@ -31,12 +28,9 @@ export default async function MovieDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const slug = (await params).slug;
-  const movie =
-    (await findDatabasePublishedMovie(slug)) ??
-    catalogRepository.findPublishedMovie(slug);
+  const movie = await findUnifiedMovie(slug);
   if (!movie) notFound();
-  const related = catalogRepository
-    .listPublished()
+  const related = (await listUnifiedMovies())
     .filter(
       (item) =>
         item.id !== movie.id &&

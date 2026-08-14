@@ -13,6 +13,8 @@ type RecordRow = {
   canonicalTitle?: string;
   description?: string;
   shortDescription?: string;
+  state?: string;
+  visibility?: string;
 };
 
 export function CatalogManager() {
@@ -152,7 +154,7 @@ export function CatalogManager() {
             <>
               <label>
                 Lifecycle state
-                <select name="state" defaultValue="DRAFT">
+                <select name="state" defaultValue={editing?.state ?? "DRAFT"}>
                   <option>DRAFT</option>
                   <option>PENDING_REVIEW</option>
                   <option>APPROVED</option>
@@ -189,7 +191,10 @@ export function CatalogManager() {
           entity === "collections" ? (
             <label>
               Visibility
-              <select name="visibility" defaultValue="PRIVATE">
+              <select
+                name="visibility"
+                defaultValue={editing?.visibility ?? "PRIVATE"}
+              >
                 <option>PRIVATE</option>
                 <option>PUBLIC</option>
                 {entity === "movies" ? <option>UNLISTED</option> : null}
